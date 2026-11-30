@@ -490,7 +490,12 @@ def main() -> None:
     s.set_defaults(fn=cmd_sync)
     s = sub.add_parser("board"); s.add_argument("--port", type=int, default=8765)
     s.add_argument("--board-dir", type=Path, help="keep tasks and skills here instead of workspace/ (a clean board)")
-    s.set_defaults(fn=lambda a: __import__("zyven.orchestrator.server", fromlist=["serve"]).serve(port=a.port, board_dir=a.board_dir))
+    for role in ("architect", "compiler", "tester", "repair"):
+        s.add_argument(f"--{role}", metavar="WHO",
+                       help=f"who plays the {role} in board compiles: codex, claude, opencode:<model>, ... (default: the chat model)")
+    s.set_defaults(fn=lambda a: __import__("zyven.orchestrator.server", fromlist=["serve"]).serve(
+        port=a.port, board_dir=a.board_dir,
+        roles={r: getattr(a, r) for r in ("architect", "compiler", "tester", "repair") if getattr(a, r)}))
     args = ap.parse_args()
     if args.env is None:
         args.env = str(paths.env_file())

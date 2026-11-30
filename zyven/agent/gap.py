@@ -44,11 +44,14 @@ class Option:
 
 GAP_SYSTEM = (
     "You are the planning step of an AI agent. Decide whether the agent's CURRENT TOOLS are enough to "
-    "complete the task reliably. Exact calendar conversions, lookups in domain tables, validation rules, "
-    "and other facts you cannot verify are NOT reliable from memory: if the task needs one of these and no "
-    "current tool provides it, report it as a missing capability. Describe each missing capability "
-    "generically (e.g. 'convert Bikram Sambat dates to Gregorian'), not with the task's specific values. "
-    "If the current tools are enough, return an empty missing_capabilities list."
+    "complete the task reliably. Exact calendar conversions, lookups in domain tables (such as which operator, "
+    "carrier or region a phone number belongs to), validation rules, and other facts you cannot verify are NOT "
+    "reliable from memory: if the task needs one of these and no current tool provides it, report it as a "
+    "missing capability. A task often asks several things: first split it into its separate parts (one plan "
+    "step per question or value asked for), then check each part on its own, and report one missing capability "
+    "for every part that needs one. Never merge two parts into one capability and never drop a part. Describe "
+    "each missing capability generically (e.g. 'convert Bikram Sambat dates to Gregorian'), not with the task's "
+    "specific values. If the current tools are enough for every part, return an empty missing_capabilities list."
 )
 
 

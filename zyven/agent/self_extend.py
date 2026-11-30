@@ -82,6 +82,7 @@ async def run_self_extending(
     max_tokens: int | None = 4096,
     connect: ConnectFn | None = None,
     workspace_dir: Path | None = None,
+    roles: dict[str, ModelProvider] | None = None,
 ) -> SelfExtendResult:
     events: list[dict] = []
     failed_compiles: list[str] = []
@@ -105,7 +106,10 @@ async def run_self_extending(
             attach(tb, ws, make_gate("Sandbox with internet access", emit, approve))
         emit("RUNNING", detail=f"{len(tb.openai_tools)} tools loaded")
         try:
-            gap = await asyncio.to_thread(gap_check, provider, task, verified_tools(tb.openai_tools))
+            try:
+                gap = await asyncio.to_thread(gap_check, provider, task, verified_tools(tb.openai_tools))
+            except ProviderError:  # one more try: a model that loops on its JSON once usually does not twice
+                gap = await asyncio.to_thread(gap_check, provider, task, verified_tools(tb.openai_tools))
             emit("GAP_CHECK", detail="tools sufficient" if not gap.missing_capabilities else
                  "; ".join(m.description for m in gap.missing_capabilities), plan=gap.plan)
         except ProviderError as e:  # the gap check only advises; a model glitch must not end the task
@@ -146,7 +150,7 @@ async def run_self_extending(
             emit("COMPILING", detail=cand.title)
             compiled = await asyncio.to_thread(
                 compile_capability, provider, analysis, cand, None, library.root, 2,
-                lambda k, d: emit(f"compile.{k}", **d))
+                lambda k, d: emit(f"compile.{k}", **d), roles=roles, require_differential=True)
             if not compiled.verified:
                 emit("COMPILE_FAILED", detail=f"{cand.title}: not verified; skill not loaded")
                 failed_compiles.append(cand.title)

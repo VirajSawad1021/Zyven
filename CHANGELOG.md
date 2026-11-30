@@ -6,6 +6,8 @@ The first release after Frogtoberfest 2026. Zyven now works with any model or co
 build, and installs without a clone.
 
 ### Added
+- **`zyven board --tester codex`** (and `--architect`, `--compiler`, `--repair`): choose who plays each compile role in
+  board compiles, as `zyven compile` already allows. A Tester from another model family than the Compiler.
 - **sympy calculus and equation solving verify.** `skills/symbolic_calculus` (differentiate, integrate; 528 upstream
   tests, differential 18/18 plus generated) and `skills/equation_solving` (one equation or a system; 335 upstream tests,
   differential 15/15 plus generated), compiled through OpenCode by Reflection Beam 1.0 (501B, open weights) with
@@ -185,6 +187,18 @@ build, and installs without a clone.
 - Every sandbox container gets the host name `zyven-sandbox`.
 
 ### Fixed
+- **The board's first example compiles on a fresh install.** py-nepali, hijridate, pyluach and phonenumbers have
+  curated capabilities in `catalog/repos.json`, so the Scout can match them without a prior `zyven sync --scout`.
+- **A task with several parts gets a gap check for each part.** "What is today's date in Bikram Sambat, and which
+  operator is 98…?" used to report only the date; the gap check now splits the task and reports one capability per
+  part, and retries once when the model's JSON breaks.
+- **A board skill is loaded only if the differential gate ran and passed.** When the Tester could not write tests (a
+  model timeout), the other five gates passed and the skill was loaded as verified without ever being compared with the
+  library. The board now treats that as not verified (`require_differential` in the compiler).
+- **No repair rounds when Docker is down.** A compile checks Docker before its first model call and stops with "Docker
+  is not running…" instead of spending three repair rounds on tools that were never the problem.
+- **Live board updates behind a compressing proxy.** The event stream sends `Cache-Control: no-transform`, so the Next
+  dev server (or nginx) no longer holds new tasks back until a reload.
 - **A Claude Code compile records what it cost.** Claude Code reports its tokens and cost at the end of every call;
   Zyven only printed them, so every Claude Code run counted 0 tokens. They now add up, and `provenance.json` records
   `model_tokens` and, when a coding agent reported one, `cost_usd` (#107). A first `--agent claude` compile of

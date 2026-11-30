@@ -126,6 +126,14 @@ def test_gap_check_keeps_its_answer_consistent():
     assert g.missing_capabilities and g.can_complete_with_current_tools is False
 
 
+def test_gap_check_asks_for_every_part_of_a_task():
+    # "What is the BS date, and which operator is 98...?" once came back with only the date: the prompt must ask for
+    # one capability per part, and name operator lookups as something not to answer from memory.
+    from zyven.agent.gap import GAP_SYSTEM
+    assert "split it into its separate parts" in GAP_SYSTEM and "never drop a part" in GAP_SYSTEM
+    assert "operator" in GAP_SYSTEM
+
+
 def test_match_rejects_invented_ids():
     need = MissingCapability(description="validate IBAN", inputs="iban", outputs="valid?", why_needed="checksum")
     options = [Option(id="stdnum:iban_validation", title="IBAN", description="validate IBANs")]
