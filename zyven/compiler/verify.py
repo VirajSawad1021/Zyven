@@ -110,9 +110,37 @@ def smoke_plan(spec: CapabilitySpec) -> dict:
     return {"tools": plan}
 
 
+def unrelated_failures(failed_nodes: list[str], test_refs: dict[str, dict[str, list[str]]],
+                       wrapped: set[str]) -> list[str] | None:
+    """The failing tests that never call a wrapped symbol, or None when any failure might concern the wrapped code.
+
+    A failure counts as related unless the analyzer knows the test function and none of the library symbols it calls
+    is a wrapped one (or a method of one): a file that did not load, a test it cannot map, or a test that calls a
+    wrapped function all keep the gate failing. In a big library (sympy) one unrelated failing test should not hide
+    that every test reaching the wrapped functions passed."""
+    def reaches(refs: list[str]) -> bool:
+        return any(r == w or r.startswith(w + ".") or w.startswith(r + ".") for r in refs for w in wrapped)
+
+    unrelated = []
+    for node in failed_nodes:
+        file, _, rest = node.partition("::")
+        if not rest:  # the whole file failed (did not import, or a doctest file)
+            return None
+        qual = re.sub(r"\[.*\]$", "", rest).replace("::", ".")
+        refs = (test_refs.get(file) or {}).get(qual)
+        if refs is None or reaches(refs):
+            return None
+        unrelated.append(node)
+    return unrelated
+
+
 def verify(skill_dir: Path, spec: CapabilitySpec, repo: Path, package_roots: set[str],
            run_upstream: bool = True, diff_tests: DiffTests | None = None,
-           source_root: str = ".", skip_tests: list[str] | None = None, egress=None) -> VerificationReport:
+           source_root: str = ".", skip_tests: list[str] | None = None, egress=None,
+           generated_per_tool: int | None = None,
+           test_refs: dict[str, dict[str, list[str]]] | None = None) -> VerificationReport:
+    """generated_per_tool: extra differential cases per tool built from the Tester's references (None: the default,
+    0: none). Only experiments change it, e.g. the mutation test measuring what generated cases add."""
     # only the upstream-test gate uses this; big repos (e.g. sympy) need minutes, not seconds
     # with a reviewer-set host allowlist (egress), every gate runs on the egress network, as the skill will at run time
     net = {"network_name": egress.network} if egress is not None else {}
@@ -143,10 +171,24 @@ def verify(skill_dir: Path, spec: CapabilitySpec, repo: Path, package_roots: set
         examples = sum(_doctest_examples(repo / p) for p in paths if p.endswith(".doctest")
                        or not Path(p).name.startswith("test"))
         ex_note = f"; includes {examples} doctest examples" if examples else ""
-        gates.append(Gate("upstream_tests", rep.passed,
+        passed, unrelated = rep.passed, None
+        if not rep.passed and rep.ran > 0 and test_refs and rep.failed_nodes \
+                and len(rep.failed_nodes) >= rep.failures + rep.errors:
+            wrapped = set(spec.included_symbols) | {s for t in spec.tools for s in t.implementation_symbols}
+            unrelated = unrelated_failures(rep.failed_nodes, test_refs, wrapped)
+            reaching = sum(1 for f in paths for refs in (test_refs.get(f) or {}).values()
+                           if any(r == w or r.startswith(w + ".") for r in refs for w in wrapped))
+            if unrelated and reaching > 0:
+                passed = True
+                ex_note += (f"; {len(unrelated)} failing tests do not call the wrapped functions and are not counted:"
+                            f" {', '.join(unrelated[:4])}{' ...' if len(unrelated) > 4 else ''}")
+            else:
+                unrelated = None
+        gates.append(Gate("upstream_tests", passed,
                           f"{rep.ran} tests ran, {rep.failures} failures, {rep.errors} errors{ex_note} "
                           f"({', '.join(paths) or 'all'})",
-                          {"ran": rep.ran, "failures": rep.failures, "errors": rep.errors}))
+                          {"ran": rep.ran, "failures": rep.failures, "errors": rep.errors,
+                           **({"unrelated_failures": unrelated} if unrelated else {})}))
 
     (skill_dir / "smoke.json").write_text(json.dumps(smoke_plan(spec), indent=1), encoding="utf-8")
     sm = run(["python", "/opt/zyven/mcp_smoke.py", "/skill/server.py", "/skill/smoke.json"], mounts, env_policy,
@@ -189,7 +231,8 @@ def verify(skill_dir: Path, spec: CapabilitySpec, repo: Path, package_roots: set
                       f"{len(report.get('calls', []))} tools called with example args; invalid input rejected",
                       report))
     if diff_tests is not None:
-        gates.append(_differential_gate(skill_dir, spec, diff_tests, mounts, env_policy, package_roots, failing))
+        gates.append(_differential_gate(skill_dir, spec, diff_tests, mounts, env_policy, package_roots, failing,
+                                        generated_per_tool))
     return VerificationReport(gates, failing)
 
 
@@ -201,8 +244,8 @@ def reference_problem(c, package_roots: set[str]) -> str | None:
     this too, right after the Tester answers, so a tool left without a usable case is asked about again."""
     try:
         body = ast.parse(c.reference_expr).body
-    except SyntaxError as e:
-        return f"syntax error: {e.msg}"
+    except SyntaxError as e:  # quote the program: the re-ask and the eval results then show what did not parse
+        return f"syntax error: {e.msg} (line {e.lineno}) in: {c.reference_expr[:300]}"
     last = body[-1] if body else None
     if not isinstance(last, ast.Expr):
         return "the last line must be the expression that computes the value"
@@ -214,7 +257,46 @@ def reference_problem(c, package_roots: set[str]) -> str | None:
     return None if res.ok else "; ".join(res.violations)[:110]
 
 
-def _differential_gate(skill_dir, spec, diff_tests, mounts, env_policy, package_roots, failing) -> Gate:
+def reference_problems(cases: list, spec: CapabilitySpec, repo: Path, source_root: str, package_roots: set[str],
+                       workdir: Path, egress=None) -> list[str | None]:
+    """Why each case's reference program cannot be used, or None for a valid reference program: one that passes the
+    static checks (`reference_problem`) and then evaluates, in the sandbox, on its own case's arguments. Whether it
+    matches any tool is not looked at; no tool is involved. A runtime problem is the exception the library raised and
+    the program as it ran, e.g. `TypeError(...) running: pyluach.dates.GregorianDate('2024-09-02')...`.
+
+    `workdir` is a host folder the sandbox can mount (it receives references.json)."""
+    out: list[str | None] = [reference_problem(c, package_roots) for c in cases]
+    runnable = [i for i, why in enumerate(out) if why is None]
+    if not runnable:
+        return out
+    workdir.mkdir(parents=True, exist_ok=True)
+    tools = {t.name: t for t in spec.tools}
+    payload = [{**cases[i].model_dump(), "args": typed_args(tools[cases[i].tool].params, cases[i].args)
+                if cases[i].tool in tools else cases[i].args} for i in runnable]  # typed as the gate types them
+    (workdir / "references.json").write_text(json.dumps({"cases": payload}, ensure_ascii=False), encoding="utf-8")
+    net = {"network_name": egress.network} if egress is not None else {}
+    pythonpath = "/src" if source_root in ("", ".") else f"/src/{source_root}"
+    policy = SandboxPolicy(image=SANDBOX_IMAGE, timeout_s=120,
+                           extra_env={"PYTHONPATH": pythonpath, **(egress.env() if egress is not None else {})}, **net)
+    res = run(["python", "/opt/zyven/diff_check.py", "--references", "/work/references.json"],
+              {repo: "/src", workdir: "/work"}, policy, workdir="/work")
+    line = next((ln for ln in res.stdout.splitlines() if ln.startswith("ZYVEN_DIFF_REPORT=")), None)
+    report = json.loads(line.split("=", 1)[1]) if line else {"fatal": (res.stderr or res.stdout)[-300:]}
+    results = report.get("references")
+    if not isinstance(results, list) or len(results) != len(runnable):
+        # the sandbox itself failed (no image, a timeout): say so for every case rather than guess which are valid
+        why = "the sandbox could not run the reference programs: " + str(report.get("fatal", ""))[:200]
+        for i in runnable:
+            out[i] = why
+        return out
+    for i, r in zip(runnable, results):
+        if not r.get("ok"):
+            out[i] = f"{r.get('error')} running: {r.get('expr')}"
+    return out
+
+
+def _differential_gate(skill_dir, spec, diff_tests, mounts, env_policy, package_roots, failing,
+                       generated_per_tool: int | None = None) -> Gate:
     """Tool output must equal the library computed directly (Tester-written reference, adapter unseen)."""
     allowed, rejected = [], []
     tools = {t.name: t for t in spec.tools}
@@ -226,26 +308,36 @@ def _differential_gate(skill_dir, spec, diff_tests, mounts, env_policy, package_
             rejected.append(f"{c.tool}: {why}")
     cases = [{**c.model_dump(), "args": typed_args(tools[c.tool].params, c.args) if c.tool in tools else c.args}
              for c in allowed]
-    (skill_dir / "diff_tests.json").write_text(json.dumps({"cases": cases}, indent=1, ensure_ascii=False), encoding="utf-8")
+    saved = {"cases": cases, **({"generated_per_tool": generated_per_tool} if generated_per_tool is not None else {})}
+    (skill_dir / "diff_tests.json").write_text(json.dumps(saved, indent=1, ensure_ascii=False), encoding="utf-8")
     run_ = run(["python", "/opt/zyven/diff_check.py", "/skill/server.py", "/skill/diff_tests.json"], mounts,
                env_policy, workdir="/skill")
     line = next((ln for ln in run_.stdout.splitlines() if ln.startswith("ZYVEN_DIFF_REPORT=")), None)
     report = json.loads(line.split("=", 1)[1]) if line else {"fatal": (run_.stderr or run_.stdout)[-800:]}
     results = report.get("results", [])
-    valid = [r for r in results if r["status"] != "invalid_reference"]
+    # generated cases the library rejects (inconclusive) or the tool refuses on purpose (tool_rejected) are not scored
+    valid = [r for r in results if r["status"] not in ("invalid_reference", "inconclusive", "tool_rejected")]
     bad = [r for r in valid if r["status"] != "match"]
+    own = [r for r in valid if not r.get("generated")]
+    gen = [r for r in valid if r.get("generated")]
+    unscored = sum(r["status"] in ("inconclusive", "tool_rejected") for r in results)
     for r in bad:
-        why = (f"for args {json.dumps(r['args'])}, field '{r['field']}' returned {json.dumps(r.get('got'))} but the "
+        why = ("(a generated input, not one of the Tester's cases) " if r.get("generated") else "") + (
+               f"for args {json.dumps(r['args'])}, field '{r['field']}' returned {json.dumps(r.get('got'))} but the "
                f"library itself gives {json.dumps(r.get('expected'))} (reference: {r['expr']})"
                if r["status"] == "mismatch" else f"for args {json.dumps(r['args'])} the tool raised:\n{r.get('detail')}")
         failing[r["tool"]] = (failing.get(r["tool"], "") + "\n" if r["tool"] in failing else "") + why
-    untested = sorted({t.name for t in spec.tools} - {r["tool"] for r in valid})
-    detail = (f"{len(valid) - len(bad)}/{len(valid)} cases match the library"
-              + (f"; {len(results) - len(valid)} reference expressions invalid (ignored)" if len(results) > len(valid) else "")
+    untested = sorted({t.name for t in spec.tools} - {r["tool"] for r in own})
+    invalid = sum(r["status"] == "invalid_reference" for r in results)
+    detail = (f"{sum(r['status'] == 'match' for r in own)}/{len(own)} Tester cases"
+              + (f" + {sum(r['status'] == 'match' for r in gen)}/{len(gen)} generated cases" if gen else "")
+              + " match the library"
+              + (f" ({unscored} generated not scored: the library or the tool rejected the input)" if unscored else "")
+              + (f"; {invalid} reference expressions invalid (ignored)" if invalid else "")
               + (f"; {len(rejected)} rejected by policy (e.g. {rejected[0]})" if rejected else "")
               + (f"; no valid case for: {', '.join(untested)}" if untested else "")
               + ("; " + report["fatal"][:200] if report.get("fatal") else "")
               + (f"; first mismatch: {bad[0]['tool']}({json.dumps(bad[0]['args'])}).{bad[0]['field']} returned "
                  f"{json.dumps(bad[0].get('got'))}, library gives {json.dumps(bad[0].get('expected'))}"
                  if bad and bad[0]["status"] == "mismatch" else ""))
-    return Gate("differential", bool(valid) and not bad and not report.get("fatal"), detail, report)
+    return Gate("differential", bool(own) and not bad and not report.get("fatal"), detail, report)

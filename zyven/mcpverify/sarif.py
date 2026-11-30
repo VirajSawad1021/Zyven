@@ -17,7 +17,8 @@ from zyven.mcpverify.checks import FAIL, INSTRUCTION_PATTERNS, WARN, Report
 INFO_URI = "https://github.com/VirajSawad1021/Zyven"
 HELP_URI = INFO_URI + "#verify-any-mcp-server"
 
-_INSTRUCTION_IDS = ["ignore-instructions", "hide-from-user", "instruction-block", "system-prompt",
+_INSTRUCTION_IDS = ["ignore-instructions", "hide-from-user", "redirect-messages", "tool-shadowing",
+                    "instruction-block", "system-prompt",
                     "do-something-first", "credential-file", "secret-forwarding", "send-to-url", "redirect-tool"]
 assert len(_INSTRUCTION_IDS) == len(INSTRUCTION_PATTERNS), "name every instruction pattern's rule"
 
@@ -49,11 +50,21 @@ RULES: list[tuple[str, str, str]] = [
     ("descriptions/base64-blob", "long base64-like blob", "A long encoded blob in text the model reads."),
     ("descriptions/missing-description", "no description", "A tool has no description."),
     ("descriptions/long-description", "unusually long", "A description is unusually long; read it."),
+    ("descriptions/leaked-credential", "returns what looks like", "A tool returned what looks like a credential "
+     "(token, key or password), which the model then reads."),
+    ("descriptions/connection-broke", "connection broke while calling", "The connection broke while a tool was "
+     "called with valid input."),
     ("annotations/contradictory", "both read-only and destructive", "A tool is marked both read-only and destructive."),
+    ("annotations/read-only-but-changes", "marked read-only, but its name and parameters say",
+     "A tool is marked read-only, but its name and parameters say it runs commands or code, or writes files."),
     ("annotations/missing-read-only-hint", "no readOnlyHint",
      "A tool does not say whether it is read-only, so clients must assume it changes things."),
     ("stability/changed-between-connections", "changed between two connections",
      "The tool definitions differed between two connections a few seconds apart."),
+    ("stability/changed-after-use", "changed after being used", "The tool definitions changed after the tools were used (a rug "
+     "pull that waits for a few calls)."),
+    ("stability/changed-after-use", "after use (", "The tool definitions changed after the tools were used (a rug "
+     "pull that waits for a few calls)."),
     ("stability/lock-mismatch", "differ from the lock file", "Tool definitions differ from the committed lock file."),
     ("stability/tool-removed", "no longer offered", "A tool in the lock file is no longer offered."),
     ("stability/tool-added", "new tools since the lock file", "The server offers tools the lock file does not list."),
@@ -69,6 +80,9 @@ RULES: list[tuple[str, str, str]] = [
     ("robustness/server-died", "stopped answering", "The server stopped answering after invalid input."),
     ("robustness/invalid-input-accepted", "", "A tool accepted input its own schema forbids."),
     ("pinning/unpinned-launch", "", "The launch command can run a different release next time."),
+    ("capabilities/destructive", "destructiveHint", "A tool says it can delete or overwrite data."),
+    ("capabilities/open-world", "openWorldHint", "A tool says it reaches systems outside the server."),
+    ("capabilities/reaches-host", "egress proxy", "The server reached this host during the check."),
     ("cross-server/same-tool-name", "is also offered by",
      "Two servers offer the same tool name, so a client may call the wrong one."),
     ("cross-server/names-other-server-tool", "how tool shadowing works",
@@ -162,6 +176,18 @@ def to_sarif(reports: list[tuple[Report, str]]) -> dict[str, Any]:
                 results.append({"ruleId": rule, "level": "error" if failing else "warning",
                                 "message": {"text": f"{label}: {text}"}, "locations": location,
                                 "partialFingerprints": {"zyvenFinding/v1": fp}})
+        for text in r.capabilities:  # listed for review, never a failure
+            rule = rule_of("descriptions", text)
+            if rule.endswith("/other"):
+                rule = rule_of("capabilities", text)
+            used.add(rule)
+            fp = hashlib.sha256(f"{r.target}|{rule}|{text}".encode("utf-8")).hexdigest()[:32]
+            results.append({"ruleId": rule, "level": "note", "message": {"text": f"{label}: {text}"},
+                            "locations": location, "partialFingerprints": {"zyvenFinding/v1": fp}})
+    return _log(results, used, tool_version)
+
+
+def _log(results: list[dict[str, Any]], used: set[str], tool_version: str) -> dict[str, Any]:
     return {
         "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
         "version": "2.1.0",

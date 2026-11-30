@@ -140,6 +140,13 @@ reported with the reason. Example arguments are converted to the declared parame
 parameters arrive as real lists and objects, not JSON text). The program is evaluated inside the sandbox by
 `sandbox/diff_check.py::evaluate` and its value is compared with the tool's output.
 
+A reference that uses every argument through an `{arg}` placeholder is a template, so `diff_check.py` also runs it on
+up to 12 generated argument sets per tool (seeded, no model): values mixed from the Tester's cases and small changes of
+them. If the library rejects the input the case is `inconclusive`; if the tool declines it (raises, or answers with an
+error message or `is_valid`/`valid`/`success`/`ok` set to False) it is `tool_rejected`, unless the case compares that flag
+itself; neither is
+scored. A different answer fails the gate, and the repair message says the input was generated.
+
 ### 4.3 Compiler & Static Policy (`zyven/compiler/`)
 - **Import Scoping:** Generates local imports within each tool function body to prevent namespace pollution or accidental module shadowing across tools.
 - **AST Security Policy (an allowlist):** generated code may import only the source package, `mcp`, and a short list of pure stdlib modules (`datetime`, `re`, `math`, `decimal`, `json`, `functools`, `calendar`, …). Everything else, `os`, `sys`, `subprocess` and `socket` included, is rejected. Calls to `open`, `exec`, `eval`, `compile`, `__import__`, `globals`, `locals`, `vars`, `input`, `setattr` and `delattr`, introspection attributes such as `__globals__` and `__subclasses__`, and `global`/`nonlocal` are rejected too. The check runs before any execution.
@@ -309,8 +316,32 @@ The Tester's coverage is checked deterministically (`coverage_gaps`):
 - optional parameters never set, and never left out
 - return fields never checked
 
-Coverage is judged only on cases that pass the sandbox's own reference checks (`reference_problem`). Tools with gaps
-are asked about once more, with the rejection reasons quoted.
+Coverage is judged only on valid reference programs: the static checks (`reference_problem`), then a run of each
+program in the sandbox on its own arguments (`reference_problems`), right after the Tester answers and before any
+gate. Tools with gaps are asked about once more: one re-ask round, with one short request per tool (a small model
+returned nothing when asked for four tools at once), and none for a tool without parameters, which can never get a
+case. The re-ask quotes each
+rejected reference with the exception it raised, and the exact signatures of the library symbols it called, resolved
+against the analysis (`describe_symbols`). A `NameError` gets the line that fixes it (`missing_import`): the import
+of a bare library class or function, the alias the library's own code uses for a module (`import networkx as nx`),
+the placeholder for a tool argument used as a variable (`{date_str}`), or else a note that the name must be built in
+the reference's setup lines. The harness also adds an import for every library module a reference reaches by dotted
+path (`import pyluach.hebrewcal`), and keeps the name a model imports from a module path
+(`hijridate.convert.Hijri` becomes `import hijridate.convert` plus `from hijridate.convert import Hijri`). The harness never rewrites a reference itself:
+it would stop being an independent check of the library.
+
+The Tester's evidence starts with how to build every library object it may need (`construction_signatures`):
+constructor and factory signatures, with one real call from the library's tests. The classes are those the tool's
+implementation symbols are or belong to, the ones they call, the ones named in their annotations or docstrings, and the
+public subclasses of each (a function documented as taking an abstract `BaseDate` is called with a `GregorianDate`).
+This list is never cut to fit; the source evidence after it is.
+
+### 4.15 Measuring the Tester (`eval/tester_validity.py`)
+A reference program is **valid** when it evaluates in the sandbox on its own case's arguments
+(`compiler/verify.py::reference_problems`, which runs `diff_check.py --references`). Whether it matches a tool is the
+Compiler's number and is not measured here. The capability spec is frozen per library (`eval/tester_specs/`), so only
+the Tester varies. Each run records the valid share in the Tester's answer, the same after the re-ask, and the tools
+left with at least one valid case.
 
 ---
 

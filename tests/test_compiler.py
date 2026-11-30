@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT))
 
 from zyven.ai import provider as prov  # noqa: E402
 from zyven.ai.provider import ModelProvider  # noqa: E402
-from zyven.ai.roles import _covers, _snake, _PARTIAL_MISSING_THRESHOLD, lint_interface, related_facts
+from zyven.ai.roles import _covers, _snake, lint_interface, related_facts
 from zyven.ai.roles import tester as run_tester  # name must not start with "test" (pytest collection)
 from zyven.ai.schemas import AdapterCode, CapabilitySpec, ReturnField, ToolImpl, ToolParam, ToolSpec  # noqa: E402
 from zyven.analysis.analyzer import analyze  # noqa: E402
@@ -190,6 +190,14 @@ def test_baseline_candidates_are_deterministic(analysis):
     ("g = getattr\nx = g(1, 'real')", False),
     ("import functools\nx = functools.reduce(getattr, ['a'], 1)", False),
     ("x = __builtins__", False),
+    # a lookup inside the wrapped library, as a phone-number skill does to turn "E164" into a constant
+    ("import calc\ndef f(fmt): return getattr(calc.Format, fmt)", True),
+    ("import calc as c\ndef f(fmt): return getattr(c.Format.Sub, fmt, None)", True),
+    ("from calc import Format\ndef f(fmt): return getattr(Format, fmt)", True),
+    ("import calc\ndef f(n): return getattr(calc, n)", False),                    # the module itself: its loader
+    ("import calc\ndef f(n): return getattr(calc.__loader__, n)", False),        # a dunder in the chain
+    ("import json\ndef f(n): return getattr(json.decoder, n)", False),            # not the source package
+    ("def g(): pass\ndef f(n): return getattr(g, n)", False),                     # a local value
     ("from . import y", False),
     ("def f(:\n", False),
 ])
@@ -430,7 +438,8 @@ def test_tester_imports_naming_a_class_are_repaired(analysis, monkeypatch):
     body = {"choices": [{"message": {"role": "assistant", "content": json.dumps(cases)}, "finish_reason": "stop"}]}
     p._client = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, json=body)))
     out = run_tester(p, analysis, _spec(_tool("first")))
-    assert out.cases[0].reference_imports == ["import calc._core"]
+    # the module, and the name the model meant: with only the module, a reference using `Converter` hit NameError
+    assert out.cases[0].reference_imports == ["import calc._core", "from calc._core import Converter"]
 
 
 def test_too_deep_generated_module_is_skipped_not_fatal(tmp_path):
@@ -515,6 +524,12 @@ def test_a_reference_ending_in_print_is_rejected(tmp_path, monkeypatch):
     assert "not print" in gate.detail
 
 
+def _static_check(cases):
+    """The re-ask's check without the sandbox: only the static reference checks."""
+    from zyven.compiler.verify import reference_problem
+    return [reference_problem(c, {"calc"}) for c in cases]
+
+
 def test_tools_left_without_a_runnable_case_are_asked_about_again(analysis, monkeypatch):
     import zyven.compiler.pipeline as pl
     from zyven.ai.schemas import DiffCase, DiffTests
@@ -530,13 +545,14 @@ def test_tools_left_without_a_runnable_case_are_asked_about_again(analysis, monk
 
     monkeypatch.setattr(pl, "tester", fake_tester)
     events = []
-    out = pl._reask_unusable(None, analysis, spec, DiffTests(cases=[good, broken]), {"calc"},
-                             lambda kind, **d: events.append((kind, d)))
+    out, problems = pl._reask_unusable(None, analysis, spec, DiffTests(cases=[good, broken]), _static_check,
+                                       lambda kind, **d: events.append((kind, d)))
     assert seen["tools"] == ["second"] and seen["followups"] is False
     assert "second" in seen["feedback"] and "syntax error" in seen["feedback"]
     assert [c.tool for c in out.cases] == ["first", "second", "second"]
+    assert [p is None for p in problems] == [True, False, True]  # one problem per case, the added one valid
     assert [k for k, _ in events] == ["tester.retry", "tester.retry.done"]
-    assert "1 usable case(s) added for 1/1" in events[-1][1]["detail"]
+    assert "1 valid case(s) added for 1/1" in events[-1][1]["detail"]
 
 
 def test_no_reask_when_every_tool_has_a_runnable_case(analysis, monkeypatch):
@@ -544,7 +560,9 @@ def test_no_reask_when_every_tool_has_a_runnable_case(analysis, monkeypatch):
     from zyven.ai.schemas import DiffCase, DiffTests
     monkeypatch.setattr(pl, "tester", lambda *a, **k: (_ for _ in ()).throw(AssertionError("must not be called")))
     cases = DiffTests(cases=[DiffCase(**_case({"number": "12"}, "value"))])
-    assert pl._reask_unusable(None, analysis, _spec(_tool("first")), cases, {"calc"}, lambda *a, **k: None) is cases
+    out, problems = pl._reask_unusable(None, analysis, _spec(_tool("first")), cases, _static_check,
+                                       lambda *a, **k: None)
+    assert out is cases and problems == [None]
 
 
 def test_a_broken_case_does_not_count_as_coverage(analysis, monkeypatch):
@@ -557,7 +575,7 @@ def test_a_broken_case_does_not_count_as_coverage(analysis, monkeypatch):
     seen = {}
     monkeypatch.setattr(pl, "tester", lambda p, a, sub, feedback="", followups=True:
                         seen.update(feedback=feedback) or DiffTests(cases=[]))
-    pl._reask_unusable(None, analysis, spec, DiffTests(cases=ok + [sets_strict_but_broken]), {"calc"},
+    pl._reask_unusable(None, analysis, spec, DiffTests(cases=ok + [sets_strict_but_broken]), _static_check,
                        lambda *a, **k: None)
     assert "'strict'" in seen["feedback"] and "syntax error" in seen["feedback"]
 
@@ -616,3 +634,82 @@ def test_compiler_raises_when_nothing_comes_back(analysis):
         compiler(_ScriptedProvider([err, err, err]), analysis, _spec(_tool("first"), _tool("second")))
     with pytest.raises(ProviderError):  # a single tool has nothing to split
         compiler(_ScriptedProvider([err]), analysis, _spec(_tool("first")))
+
+
+def test_import_list_entries_that_name_a_symbol_become_imports():
+    from zyven.compiler.build import import_line
+    assert import_line("pyluach.dates.GregorianDate") == "import pyluach.dates"
+    assert import_line("networkx") == "import networkx"
+    assert import_line("from pyluach import dates") == "from pyluach import dates"
+    assert import_line("  import networkx as nx ") == "import networkx as nx"
+
+
+def test_library_modules_used_by_dotted_name_are_imported():
+    from zyven.compiler.build import missing_imports
+    syms = ["pyluach.dates.GregorianDate", "pyluach.hebrewcal.holiday"]
+    body = "d = pyluach.dates.GregorianDate.from_pydate(x)\nreturn pyluach.hebrewcal.holiday(d)"
+    assert missing_imports(body, [], syms) == ["import pyluach.dates", "import pyluach.hebrewcal"]
+    assert missing_imports(body, ["import pyluach.dates"], syms) == []  # already bound
+    assert missing_imports("return dates.GregorianDate(1, 2, 3)", ["from pyluach import dates"], syms) == []
+    assert missing_imports("return os.path.join(a)", [], syms) == []  # only the library's own modules
+
+
+def test_spec_symbols_used_by_bare_name_are_imported():
+    from zyven.compiler.build import missing_imports
+    syms = ["pyluach.dates.GregorianDate"]
+    assert missing_imports("d = GregorianDate(2026, 1, 1)", [], syms) == ["from pyluach.dates import GregorianDate"]
+    assert missing_imports("d = GregorianDate(2026, 1, 1)", ["from pyluach.dates import GregorianDate"], syms) == []
+    assert missing_imports("x = 'no use'", [], syms) == []
+
+
+def test_names_inside_strings_are_not_imports():
+    from zyven.compiler.build import missing_imports
+    syms = ["networkx.algorithms.cluster.triangles"]
+    body = "import networkx as nx\nt = nx.triangles(G)\nreturn {'display': f'{t} unique triangles'}"
+    assert missing_imports(body, [], syms) == []
+
+
+def test_a_named_test_file_that_must_be_skipped_is_not_run(monkeypatch):
+    """pytest's --ignore does not stop a file named on the command line; one needing a missing package (pyluach's
+    test_hebrewcal.py imports bs4) would stop the whole run before test_dates.py ran."""
+    from pathlib import Path
+    from zyven.sandbox import runner
+    cmds = []
+    monkeypatch.setattr(runner, "run", lambda cmd, mounts, policy: cmds.append(cmd))
+    monkeypatch.setattr(runner, "parse_pytest", lambda r: r)
+    runner.run_upstream_tests(Path("."), ["tests/test_dates.py", "tests/test_hebrewcal.py"],
+                              ignore=["tests/test_hebrewcal.py"])
+    assert cmds[0][-1] == "tests/test_dates.py" and "tests/test_hebrewcal.py" not in cmds[0][-2:]
+    runner.run_upstream_tests(Path("."), ["tests/test_hebrewcal.py"], ignore=["tests/test_hebrewcal.py"])
+    assert cmds[1][-1] == "tests" and "--ignore=tests/test_hebrewcal.py" in cmds[1]
+
+
+def test_failing_upstream_tests_that_never_call_wrapped_code_are_not_counted():
+    from zyven.compiler.verify import unrelated_failures
+    refs = {"tests/test_solvers.py": {"test_solve_linear": ["sympy.solvers.solvers.solve"],
+                                      "TestOther.test_plot": ["sympy.plotting.plot.plot"],
+                                      "test_simplify_pow": ["sympy.simplify.simplify.simplify"]}}
+    wrapped = {"sympy.solvers.solvers.solve"}
+    assert unrelated_failures(["tests/test_solvers.py::TestOther::test_plot"], refs, wrapped) == \
+        ["tests/test_solvers.py::TestOther::test_plot"]
+    assert unrelated_failures(["tests/test_solvers.py::test_simplify_pow[x]"], refs, wrapped) == \
+        ["tests/test_solvers.py::test_simplify_pow[x]"]  # a parametrised id maps to its function
+    assert unrelated_failures(["tests/test_solvers.py::test_solve_linear"], refs, wrapped) is None  # reaches solve
+    assert unrelated_failures(["tests/test_solvers.py::test_unknown"], refs, wrapped) is None  # cannot map: related
+    assert unrelated_failures(["tests/test_solvers.py"], refs, wrapped) is None  # the file did not load
+    assert unrelated_failures(["tests/test_solvers.py::TestOther::test_plot"], refs,
+                              {"sympy.plotting"}) is None  # a wrapped module covers its functions
+
+
+def test_pytest_failed_node_ids_are_parsed():
+    from zyven.sandbox.runner import SandboxResult, parse_pytest
+    out = ("..F.\n=== short test summary info ===\nFAILED tests/test_a.py::TestX::test_y - AssertionError\n"
+           "ERROR tests/test_b.py::test_z - ImportError\n1 failed, 2 passed, 1 error in 0.5s\n")
+    rep = parse_pytest(SandboxResult(command=["pytest"], exit_code=1, stdout=out, stderr="", seconds=0.5))
+    assert rep.failed_nodes == ["tests/test_a.py::TestX::test_y", "tests/test_b.py::test_z"]
+    assert (rep.failures, rep.errors, rep.ran) == (1, 1, 4)
+
+
+def test_a_whitespace_only_docstring_has_no_first_line():
+    from zyven.analysis.miner import _first_line
+    assert _first_line("   \n  ") == "" and _first_line(None) == "" and _first_line("\n  Solve it.\n more") == "Solve it."

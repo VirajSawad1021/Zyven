@@ -51,11 +51,29 @@ Zyven does that step automatically, and refuses to hand over anything it can't p
 Every run uses the open-weight model `gemma-4-26b-a4b-it`, with the same tasks and budget in each condition. Ground
 truth is computed by the source library itself, and the raw records are in `eval/results/`.
 
+The table below is from single-run measurements. New runs can use `--repeat 3` to report
+mean ± half-range and record the model, host and requested seed for every run. The held-out
+suite remains a separate experiment.
+
 | Suite | Source | Model alone | Model + Zyven-compiled skills |
 |---|---|---|---|
 | IBAN validity, IBAN check digits, Luhn | [python-stdnum](https://github.com/arthurdejong/python-stdnum) | **0 / 18** | **18 / 18** |
 | Hijri ↔ Gregorian, Jewish holidays, phone validity and E.164 | [hijridate](https://github.com/dralshehri/hijridate), [pyluach](https://github.com/simlist/pyluach), [phonenumbers](https://github.com/daviddrysdale/python-phonenumbers) | **18 / 30** | **27 / 30*** |
 | Bikram Sambat dates, weekdays, phone operators | [py-nepali](https://github.com/opensource-nepal/py-nepali) | **9 / 40** | **40 / 40** |
+
+**With a small model.** Gemma 4 E4B is a 4-billion-parameter model that runs on one free Kaggle GPU. It gains the most from
+verified skills:
+
+| Suite (Gemma 4 E4B) | Source | Model alone | Model + Zyven-compiled skills |
+|---|---|---|---|
+| Calendar arithmetic: month ends, nth weekday, Orthodox Easter | [python-dateutil](https://github.com/dateutil/dateutil) | **11 / 24** | **24 / 24** |
+| Unit conversion: speed, temperature, energy, pressure, data | [pint](https://github.com/hgrecco/pint) | **22 / 30** | **29 / 30** |
+| IBAN validity, IBAN check digits, Luhn | python-stdnum | **6 / 18** | **18 / 18** |
+| Hijri ↔ Gregorian, Jewish holidays, phone validity and E.164 | hijridate, pyluach, phonenumbers | **10 / 30** | **30 / 30** |
+| Graph algorithms | networkx | **22 / 24** at 77.8 s per question | **24 / 24** at 12.9 s per question |
+
+The dateutil, pint and Jewish-holiday skills were compiled through OpenCode by Reflection Beam 1.0, a 501B
+open-weight model. Details: `eval/results/e4b-four-suites-20261124.md` and `eval/results/e4b-networkx-20261122.md`.
 
 <details>
 <summary>Per-category breakdown</summary>
@@ -90,6 +108,26 @@ truth is computed by the source library itself, and the raw records are in `eval
 | Model + compiled skill | 4096 tokens | 24 | **19/24** |
 | Model alone | 8192 tokens | 12 | **3/12** |
 | Model + compiled skill | 8192 tokens | 12 | **11/12** |
+
+**networkx with a small model** (`gemma-4-e4b-it`, Gemma 4 E4B on a free Kaggle GPU, same 24 tasks, 4096-token cap)
+
+| Condition | Total | Avg sec/task |
+|---|---|---|
+| Model alone | **22/24** | 77.8 |
+| Model + compiled skill | **24/24** | 12.9 |
+
+The small model answers most of these questions on its own, but slowly; with the verified skill it gets every one right
+and is about six times faster. Details in `eval/results/e4b-networkx-20261122.md`.
+
+**Calendars and phone numbers with a small model** (`gemma-4-e4b-it`, same 30 tasks, 4096-token cap)
+
+| Condition | Hijri → Greg | Greg → Hijri | Jewish holiday | Phone valid? | Phone → E.164 | Total |
+|---|---|---|---|---|---|---|
+| Model alone | 0/6 | 0/6 | 1/6 | 4/6 | 4/6 | **9/30** |
+| Model + compiled skills | 6/6 | 6/6 | 0/6 (no skill) | 6/6 | 6/6 | **24/30** |
+
+Every category with a skill was answered correctly; the Jewish-holiday category had no skill in either condition.
+Details in `eval/results/e4b-global-20261122.md`.
 
 At the 4096-token cap, 23 of 24 runs without the skill used up the budget working the answer out by hand and gave none,
 and all 5 misses with the skill were the same cap, not wrong tool results. Doubling the cap helps both conditions; the
@@ -206,8 +244,8 @@ off until you switch it on, and none of it is used for any result in this README
 | Codex | `codex exec` headless, in Codex's own sandbox | live, on Windows |
 | OpenCode | `opencode run` headless, locked to its task folder | live, on Windows |
 | Qoder CLI | `qodercli -p` headless, built-in tools limited to read and edit, hub tools through a config file | live, on Windows (Qwen3.8-Flash; model host not verified) |
-| Claude Code | `claude -p` headless | unit tests only; not logged in on the dev machine |
-| Antigravity | `agy` print mode | experimental: its headless mode printed one line and then waited, so runs stop after 2 minutes of silence |
+| Claude Code | `claude -p` headless | live, on Windows (2.1.327): wrote inside its task folder; its attempt to write outside was blocked |
+| Antigravity | `agy` print mode | experimental: no answer seen yet. It waited without output because the account's quota was exhausted (agy 1.5.11 retries silently; its log says so), so runs stop after 2 minutes of silence |
 
 The coding agents use whatever provider each program is signed in to (for example a ChatGPT account for Codex) or the
 free hosted models OpenCode offers. They are labelled as not verified open-weight. You turn each one on, and pick a
@@ -321,8 +359,15 @@ uv run zyven outdated --fetch                 # skills whose library moved on si
                                               # whether the changes touch modules the skill uses
 
 uv run python eval/run_eval.py --suite stdnum --limit 6 --label compiled --skill skills/<name>/server.py
+uv run python eval/run_eval.py --suite stdnum --limit 6 --repeat 3 --interpreter \
+  --label compiled --skill skills/<name>/server.py
 uv run python eval/run_eval.py --suite global --limit 6 --label compiled --skill skills/<name>/server.py
 ```
+
+`--interpreter` adds two conditions: Python with the suite library importable, and Python without it
+(only the standard library and packages baked into the sandbox image). It needs Docker and
+`zyven-sandbox:py312`. Every JSONL record carries the run number, model, host, requested seed and
+token counts; `eval/results/run-<stamp>.json` holds the run configuration.
 
 ### Coding agents as the compiler
 
@@ -367,14 +412,32 @@ Tested with Codex headless and no board running. Asked "does 1.0.0rc1 satisfy `>
 1.9.12 is newest?", it called `check_version_requirement` and `sort_versions` and answered correctly. The first answer
 is *no*: PEP 440 leaves pre-releases out by default.
 
+Also tested with Claude Code (2.1.327, `claude -p`, no board running): asked for the shortest path weight in a small
+weighted graph, it called `shortest_path_weight` from the verified `graph_algorithms` skill, which ran in the sandbox, and
+answered 11, the same as networkx. Docker must be running: if it is not, the agent is told so in words.
+
 ### Verify any MCP server
 
 `zyven verify` checks an MCP server Zyven did not build, from the outside: a command over stdio or a URL.
+
+It catches all three published tool-poisoning proof-of-concept servers from Invariant Labs, including the WhatsApp rug
+pull through its lock file, and passes all seven official reference servers (55 tools) with no failed check. See
+`eval/results/verify-real-world-20261123.md`.
+
+With `--call`, it also calls the tools with valid sample input, four times each, and reads what they return: hidden
+instructions in results, leaked tokens and keys (masked in the report), and tools that change after a few uses. On
+Damn Vulnerable MCP Server this fails 7 of the 15 challenges and lists the risky capability for 3 more, while the
+official servers still pass with all 55 tools called (`eval/results/verify-dvmcp-20261124.md`).
+
+On 23 popular community servers (Playwright, Sentry, Firecrawl, Notion, Heroku, Kubernetes, Brave, Exa, arXiv and
+more), 22 started in the sandbox and 21 passed, with 348 tools checked and 119 called
+(`eval/results/verify-community-20261124.md`).
 
 ```bash
 uv run zyven verify -- npx -y @modelcontextprotocol/server-everything      # a command (runs on this machine)
 uv run zyven verify --url https://example.com/mcp --header "Authorization: Bearer ..."
 uv run zyven verify --probe --lock mcp-lock.json -- python my_server.py    # also send invalid input; pin definitions
+uv run zyven verify --docker IMAGE --call all -- python my_server.py  # call every tool with valid input, in the sandbox
 uv run zyven verify --docker zyven-sandbox:py312 --mount ./skill:/skill -- python /skill/server.py   # in the sandbox
 uv run zyven verify --docker node:22-slim --mount ./srv:/work --allow-host api.example.com -- node /work/index.js
                                                   # in the sandbox, reaching only api.example.com
@@ -491,6 +554,46 @@ To see findings in the repository's **Security → Code scanning** tab, upload t
 On the command line, `zyven verify --sarif out.sarif ...` writes the same file, also with `--discover` (one run for
 every configured server, attached to its config file).
 
+**Run it afterwards with least privilege.** After a check in the sandbox with an allowlist, `--srt-settings FILE`
+writes a settings file for Anthropic's [sandbox-runtime](https://github.com/anthropics/sandbox-runtime) that allows only
+the hosts the server reached, no writes, and no reads of credential folders such as `~/.ssh` and `~/.aws`:
+
+```bash
+zyven verify --docker zyven-sandbox:py312 --mount ./server:/srv --allow-host api.example.com \
+  --srt-settings srt.json -- python /srv/server.py
+srt --settings srt.json python server/server.py
+```
+
+The check makes only a few calls, so a server can need more hosts or a writable folder in real use; add them to the
+file by hand.
+
+CI runs the file under srt 0.0.83 on macOS and Linux (`scripts/check_srt.py`): the allowed host answers, another
+host is refused, nothing can be written, and a credential folder cannot be read. On macOS, programs that use Apple's
+own TLS stack (the system `curl`) cannot verify certificates inside srt's sandbox; Python and Node servers bring their
+own certificate roots and are not affected. Windows needs srt's one-time `windows-install` and was not tried.
+
+**As a pre-commit hook.** Checks every server in an MCP client config you commit (`.mcp.json`, `.cursor/mcp.json`,
+`.vscode/mcp.json`, `claude_desktop_config.json`, `.codex/config.toml`):
+
+```yaml
+# .pre-commit-config.yaml
+repos:
+  - repo: https://github.com/VirajSawad1021/Zyven
+    rev: main                              # pin a release tag or commit once there is one
+    hooks:
+      - id: zyven-verify
+        # args: [--docker, zyven-sandbox:py312]   # run the servers in the sandbox (needs `zyven setup` once)
+```
+
+The servers run on your machine as your client would run them, unless you add the `--docker` argument. A failing
+server stops the commit; `git commit --no-verify` skips the hook.
+
+**A hosted server behind a sign-in.** `zyven verify --connection NAME` checks a server connected on the board with
+its stored key or OAuth sign-in, so servers like Notion's or Google's can be verified too. A name prefix is enough
+(`--connection notion`). The tokens are used through the board's own store and refreshed there, never copied, so the
+board stays signed in. Checked live against Notion's hosted server: 77 tools, every check passed, still signed in
+afterwards.
+
 **On the Connections page**, the same checks run every time you press **Test**:
 - **The result is shown on the card.** A server that fails, for example on tool poisoning, offers only a
   **Turn on anyway** button, which asks you to confirm.
@@ -597,29 +700,33 @@ It scans committed config, skill provenance and eval reports, and runs in CI on 
 - **[AI Usage Disclosure](AI_USAGE.md)**: Complete inventory of every file and function where open-weight model outputs are programmatically consumed and validated.
 - **[Scope & Limitations](LIMITATIONS.md)**: What multi-gate verification proves, what it does not prove, and system boundaries.
 - **[Security policy](SECURITY.md)**: How to report a vulnerability privately, what is in scope, and how releases are built and signed.
+- **[Contributing](CONTRIBUTING.md)**: How to set up, run the checks, add a catalog library or a verify check, and send a pull request.
 
 ## Status and roadmap
 
-The capability compiler, the self-extending agent and the board work end to end. Added since the competition:
-- coding agents as compile roles
-- `zyven verify` for any MCP server
+Works end to end: the capability compiler (six sandbox gates), the self-extending agent and the board.
+
+Added since the competition:
+- coding agents (Codex, Claude Code, OpenCode, Qoder CLI, Antigravity) as compile roles
+- `zyven verify` for any MCP server: tool poisoning, terminal escapes and hidden text, rug pulls with a lock file that
+  also records the server version, launch command and image, version pinning, checks across servers (tool shadowing),
+  scanning tool output, SARIF output for GitHub code scanning, a GitHub Action and a pre-commit hook
 - `zyven mcp` for Claude Code, Codex and other agents
-- install with `uvx`/`pipx`, plus `setup` and `doctor`
-- `zyven reassemble`
+- install with `uvx`/`pipx`, plus `zyven setup` and `zyven doctor`
+- `zyven reassemble`, `zyven export` and `zyven outdated`
+- a mutation test of the gates (`eval/mutation_test.py`)
 
-Open work is tracked in [issues](https://github.com/VirajSawad1021/Zyven/issues):
+Next, planned but not done:
+- a release on PyPI
+- a held-out study: compile popular libraries Zyven was not developed against and compare with a model given the
+  library and a Python interpreter
+- telling real findings apart from what a server merely can do, and measuring how precise `zyven verify` is
 
-- [#7](https://github.com/VirajSawad1021/Zyven/issues/7) Re-run every result with the final open-weight model
-  (`scripts/check_open_models.py` now enforces the policy)
-- [#8](https://github.com/VirajSawad1021/Zyven/issues/8) Learning-curve evaluation (skills learned once, reused later)
-- [#9](https://github.com/VirajSawad1021/Zyven/issues/9) Interface lint: measure the effect of the merged related-facts rule
-- [#24](https://github.com/VirajSawad1021/Zyven/issues/24) Evaluation: add a model + Python interpreter baseline
-- [#25](https://github.com/VirajSawad1021/Zyven/issues/25) Evaluation: held-out suite and run-to-run variance
-- [#26](https://github.com/VirajSawad1021/Zyven/issues/26) Catalog: real-world libraries beyond pure calculators (packaging and networkx added; more to come)
-- [#27](https://github.com/VirajSawad1021/Zyven/issues/27) Demo video: done, linked at the top of this README
+Open work is tracked in [issues](https://github.com/VirajSawad1021/Zyven/issues), and
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to help.
 
-Known gaps in the optional extras: Claude Code and the GitHub connector have not been run against the real services;
-Antigravity's headless mode does not work on the development machine; Gmail and hosted Slack sign-in were not run
+Known gaps in the optional extras: the GitHub connector has not been run against the real service;
+Antigravity has not answered yet, because the development account's quota was exhausted; Gmail and hosted Slack sign-in were not run
 against the real services; the Qoder CLI runtime was checked with a Qwen model whose host and exact weights are not
 verified; and everything was checked on Windows only. `LIMITATIONS.md` lists the trust assumptions.
 

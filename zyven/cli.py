@@ -192,7 +192,15 @@ def cmd_verify_configs(args) -> None:
         print(f"report: {args.json}")
     if args.sarif:
         _write_sarif(args.sarif, [(r, e.source) for e, r in done])
+    if args.findings_csv:
+        _write_rows(args.findings_csv, [(e.name, r) for e, r in done])
     sys.exit(1 if any(v == "FAIL" for _, v, _, _ in rows) else 0)
+
+
+def _write_rows(path: str, reports: list) -> None:
+    from zyven.mcpverify.labels import append_rows, finding_rows
+    n = append_rows(Path(path), [row for name, r in reports for row in finding_rows(name, r)])
+    print(f"findings: {n} row(s) appended to {path} (fill in the label column: real, capability or false alarm)")
 
 
 def _write_sarif(path: str, reports: list) -> None:
@@ -202,10 +210,31 @@ def _write_sarif(path: str, reports: list) -> None:
 
 
 def cmd_verify(args) -> None:
-    from zyven.mcpverify import format_markdown, format_report, verify_server, write_lock
+    from zyven.mcpverify import verify_server
+    if args.docker:
+        from zyven.sandbox.runner import docker_problem
+        why = docker_problem(args.docker)
+        if why:
+            sys.exit(f"zyven verify --docker: {why}")
+    if args.files:  # pre-commit passes the changed config files as trailing arguments
+        files = [a for a in args.server if a != "--"]
+        if not files:
+            print("no config files given; nothing to check")
+            sys.exit(0)
+        args.config, args.server = (args.config or []) + files, []
     if args.config or args.discover:
         return cmd_verify_configs(args)
     command = args.server[1:] if args.server[:1] == ["--"] else args.server
+    if args.connection:
+        from zyven.mcpverify import verify_connection
+        lock = Path(args.lock) if args.lock else None
+        try:
+            r = verify_connection((args.board_dir or paths.home()).resolve(), args.connection, probe=args.probe,
+                                  lock_file=None if args.update_lock else lock, timeout=args.timeout,
+                                  call=args.call)
+        except ValueError as e:
+            sys.exit(f"zyven verify --connection: {e}")
+        return _verify_done(args, r, command)
     if not command and not args.url:
         sys.exit("give the server command after --, e.g.  zyven verify -- npx -y @modelcontextprotocol/server-memory\n"
                  "or a URL:  zyven verify --url https://example.com/mcp")
@@ -224,9 +253,19 @@ def cmd_verify(args) -> None:
         if not (sep and cont.startswith("/")):
             host, cont = m, ("/work" if i == 0 else f"/work{i}")
         mounts[Path(host)] = cont
-    r = verify_server(command or None, args.url, headers, env or None, args.docker, mounts or None, probe=args.probe,
-                      lock_file=None if args.update_lock else lock, timeout=args.timeout, network=args.allow_network,
-                      allow_hosts=args.allow_host)
+    try:
+        r = verify_server(command or None, args.url, headers, env or None, args.docker, mounts or None,
+                          probe=args.probe, lock_file=None if args.update_lock else lock, timeout=args.timeout,
+                          network=args.allow_network, allow_hosts=args.allow_host, call=args.call)
+    except ValueError as e:
+        sys.exit(f"zyven verify: {e}")
+    _verify_done(args, r, command)
+
+
+def _verify_done(args, r, command: list[str]) -> None:
+    """Print and write the report of one server, update its lock file, and exit with its verdict."""
+    from zyven.mcpverify import format_markdown, format_report, write_lock
+    lock = Path(args.lock) if args.lock else None
     print(format_report(r, verbose=args.verbose))
     if args.json:
         Path(args.json).write_text(json.dumps(r.to_dict(), indent=1, ensure_ascii=False), encoding="utf-8")
@@ -234,6 +273,20 @@ def cmd_verify(args) -> None:
     if args.sarif:
         from zyven.mcpverify.sarif import artifact_for
         _write_sarif(args.sarif, [(r, artifact_for(args.lock, command))])
+    if args.findings_csv:
+        _write_rows(args.findings_csv, [(r.server.get("name") or r.target, r)])
+    if args.srt_settings:
+        from zyven.mcpverify.srt import srt_settings
+        try:
+            settings = srt_settings(r)
+        except ValueError as e:
+            print(f"srt settings not written: {e}")
+        else:
+            Path(args.srt_settings).write_text(json.dumps(settings, indent=1) + "\n", encoding="utf-8")
+            hosts = settings["network"]["allowedDomains"]
+            print(f"srt settings: {args.srt_settings} (network: {', '.join(hosts) or 'none'}; no writes). The check "
+                  "made only a few calls: add any host the server needs later. Run: srt --settings "
+                  f"{args.srt_settings} <server command>")
     if args.markdown:  # e.g. $GITHUB_STEP_SUMMARY: appended, so several servers can share one summary
         with open(args.markdown, "a", encoding="utf-8") as f:
             f.write(format_markdown(r) + "\n")
@@ -365,9 +418,15 @@ def main() -> None:
     s.set_defaults(fn=cmd_compile)
     s = sub.add_parser("verify", help="check any MCP server: schemas, tool poisoning, rug pulls, robustness")
     s.add_argument("--url", help="a streamable HTTP MCP server instead of a command")
+    s.add_argument("--connection", metavar="NAME", help="a server connected on the board (by name or id), checked "
+                   "with its stored key or OAuth sign-in; tokens are used in place, never copied")
+    s.add_argument("--board-dir", type=Path, help="with --connection: the board folder (default ~/.zyven, or "
+                   "workspace/ in a checkout)")
     s.add_argument("--config", action="append", help="check every server in a client config (Claude Desktop/Code, "
                    "Cursor, VS Code mcp.json, Codex config.toml); repeatable")
     s.add_argument("--discover", action="store_true", help="find the usual client config files and check them all")
+    s.add_argument("--files", action="store_true", help="treat the trailing arguments as client config files "
+                   "(what a pre-commit hook passes); same as one --config per file")
     s.add_argument("--header", action="append", help="HTTP header for --url, 'Name: value'; repeatable")
     s.add_argument("--env", dest="env_var", action="append",
                    help="environment for the server, NAME=value or NAME (pass through); nothing else is passed")
@@ -379,12 +438,20 @@ def main() -> None:
     s.add_argument("--allow-network", action="store_true", help="with --docker: give the container network access "
                    "(for servers that must reach their service to start; the report says so)")
     s.add_argument("--probe", action="store_true", help="also call each tool with input its schema forbids")
+    s.add_argument("--call", choices=["read-only", "all"], help="call tools with valid sample input (4 times "
+                   "each) and check what they return (hidden instructions, leaked credentials) and whether the tools "
+                   "change after use; 'read-only' calls only tools that declare readOnlyHint, 'all' calls every "
+                   "tool and needs --docker")
     s.add_argument("--lock", help="lock file of tool definitions: written if missing, compared if present")
     s.add_argument("--update-lock", action="store_true", help="rewrite the lock file from this run")
     s.add_argument("--json", help="write the full report here")
     s.add_argument("--markdown", help="append a Markdown report to this file (e.g. $GITHUB_STEP_SUMMARY)")
     s.add_argument("--sarif", help="write the findings as SARIF 2.1.0 (GitHub code scanning); results are attached "
                    "to the lock file if given, else to a file named in the command")
+    s.add_argument("--findings-csv", help="append one row per finding (server, check, rule, level, text and an empty "
+                   "label column) to this CSV file, for labelling by hand")
+    s.add_argument("--srt-settings", help="with --docker and --allow-host: write a sandbox-runtime (srt) settings file "
+                   "that allows only the hosts the server reached, no writes, and no reads of credential folders")
     s.add_argument("--strict", action="store_true", help="warnings fail too (except isolation, which is about "
                    "where the check ran)")
     s.add_argument("--timeout", type=float, default=60.0)
