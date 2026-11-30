@@ -205,6 +205,8 @@ def test_a_compile_recovers_from_a_misused_constructor(tmp_path):
     compile runs it in the sandbox before any gate, re-asks once, and the skill is verified on the second answer."""
     from types import SimpleNamespace
 
+    from zyven.ai.provider import ProviderStats
+
     from zyven.ai.schemas import (AdapterCode, CapabilitySpec, DiffCase, DiffTests, ReturnField, ToolImpl, ToolParam,
                                   ToolSpec)
     from zyven.analysis.analyzer import analyze
@@ -239,7 +241,7 @@ def test_a_compile_recovers_from_a_misused_constructor(tmp_path):
 
     class Scripted:
         label = "scripted@test"
-        stats = SimpleNamespace(calls=0)
+        stats = ProviderStats()  # the real stats type: the compile record reads its token and cost fields too
 
         def generate_structured(self, messages, schema, **kw):
             self.stats.calls += 1
