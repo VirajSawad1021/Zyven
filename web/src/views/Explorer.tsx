@@ -74,7 +74,7 @@ function Detail({ name, data }: { name: string; data: ExploreData }) {
   const mcp = f.find((s) => s.stage.startsWith("MCP-able"))?.count ?? 0;
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+      <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
         <Tile icon={<FileCode2 className="h-3.5 w-3.5" />} label="Lines of code" value={t.loc} />
         <Tile icon={<Boxes className="h-3.5 w-3.5" />} label="Modules" value={t.modules} />
         <Tile icon={<FlaskConical className="h-3.5 w-3.5" />} label={`Tests in ${t.test_files.toLocaleString()} files`} value={t.tests} />
@@ -110,7 +110,7 @@ function Detail({ name, data }: { name: string; data: ExploreData }) {
             <h3 className="text-[15px] font-semibold tracking-tight">Capabilities in the catalog</h3>
             <p className="mb-3 mt-0.5 text-[12.5px] text-muted">What the Scout found worth compiling from this repository.</p>
             {data.capabilities.length === 0 ? <p className="py-6 text-center text-[13px] text-muted">None recorded yet.</p> : (
-              <div className="space-y-2">
+              <div className="stagger space-y-2">
                 {data.capabilities.map((c) => (
                   <div key={c.name} className="flex items-center gap-3 rounded-xl border border-line px-3.5 py-2.5">
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-panel-2 text-clay"><Star className="h-3.5 w-3.5" /></span>
@@ -200,6 +200,7 @@ export function Explorer() {
     <>
       <Hero
         icon={<Network />}
+        cover="explorer"
         title="Explorer"
         sub="What could this repository become? Static analysis only, nothing executed: how much of a repository looks like it could become MCP tools, how its modules connect, and which parts a catalog capability already covers."
       />

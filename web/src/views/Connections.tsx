@@ -98,7 +98,7 @@ function AddConnection({ data, onAdded }: { data: Data; onAdded: () => void }) {
       {tpl && (
         <div className="mt-3">
           <p className="mb-2.5 text-[12px] text-body">{tpl.hint}</p>
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className="stagger grid gap-2.5 sm:grid-cols-2">
             <label className="text-[11px] font-semibold text-ink">Name<input className={`${input} mt-1`} value={name} onChange={(e) => setName(e.target.value)} /></label>
             {tpl.kind === "http" ? (
               <label className="text-[11px] font-semibold text-ink">Server URL<input className={`${input} mt-1 font-mono`} placeholder="https://…/mcp" value={url} onChange={(e) => setUrl(e.target.value)} /></label>
@@ -196,13 +196,13 @@ export function Connections() {
   if (!data) return <Hero icon={<Plug />} title="Connections" sub="Loading your connections…" />;
   return (
     <>
-      <Hero icon={<Plug />} title="Connections"
+      <Hero icon={<Plug />} cover="connections" title="Connections"
         sub="Connect your tools and approve what they do. Connect any MCP server, then test it to see exactly which tools it offers. Tools that only read run freely; anything that writes, sends or deletes asks you first. Keys stay on this machine." />
       <AddConnection data={data} onAdded={load} />
       {data.connections.length === 0 ? (
         <Empty seed="connections" title="Nothing connected yet" body="Pick a template above, add your key, then press Test to see what the connection can do." />
       ) : (
-        <div className="space-y-3">{data.connections.map((c) => <ConnCard key={c.id} c={c} onChange={load} />)}</div>
+        <div className="stagger space-y-3">{data.connections.map((c) => <ConnCard key={c.id} c={c} onChange={load} />)}</div>
       )}
     </>
   );

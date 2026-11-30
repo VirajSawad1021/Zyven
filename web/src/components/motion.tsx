@@ -14,6 +14,20 @@ export function Reveal({ children, delay = 0, className = "" }: { children: Reac
   );
 }
 
+/** Glides into place when it scrolls into view (transform only: the content is readable the whole time). */
+export function ScrollReveal({ children, delay = 0, className = "" }: { children: ReactNode; delay?: number; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (reducedMotion() || typeof IntersectionObserver === "undefined") { el.classList.add("in"); return; }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { el.classList.add("in"); io.disconnect(); } }, { rootMargin: "0px 0px -8% 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return <div ref={ref} style={{ transitionDelay: `${Math.min(delay, 360)}ms` }} className={`reveal ${className}`}>{children}</div>;
+}
+
 /** Shows the true number at all times; when it scrolls into view it counts up to it (eased), and later
  * changes count from the previous value. If the browser never reports visibility or never paints frames
  * (background tab), the correct number is simply shown: the animation is decoration, never the data. */
@@ -84,13 +98,39 @@ export function Star({ className = "", style }: { className?: string; style?: Re
   );
 }
 
-/** Kept for callers; the twinkling stars and drifting paintings are gone in the calm design. */
-export function Stars(props: { seed?: string; count?: number; className?: string; from?: number; to?: number }) {
-  void props;
-  return null;
+/** A seeded linear congruential generator: the same seed always gives the same sequence. */
+function rng(seed: string) {
+  let h = [...seed].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 2166136261);
+  return () => ((h = (h * 1664525 + 1013904223) >>> 0) / 4294967296);
 }
 
-export function DriftingOrb(props: { className?: string }) {
-  void props;
-  return null;
+/** A quiet field of twinkling stars layered over painted art. Positions are deterministic per seed. */
+export function Stars({ seed = "z", count = 9, className = "", from = 4, to = 96 }: {
+  seed?: string; count?: number; className?: string; from?: number; to?: number;
+}) {
+  const rnd = rng(seed);
+  const stars = Array.from({ length: count }, () => ({
+    left: from + rnd() * (to - from), top: 8 + rnd() * 80, size: 9 + rnd() * 11, delay: rnd() * 3.2, dur: 2.6 + rnd() * 2.2,
+  }));
+  return (
+    <div aria-hidden className={`pointer-events-none absolute inset-0 ${className}`}>
+      {stars.map((s, i) => (
+        <Star
+          key={i}
+          className="absolute text-[#fffaf0] drop-shadow-[0_0_5px_rgba(133,91,46,0.55)] animate-twinkle"
+          style={{ left: `${s.left}%`, top: `${s.top}%`, width: s.size, height: s.size, animationDelay: `${s.delay}s`, animationDuration: `${s.dur}s` }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** The slowly drifting orb painting, as a background layer. */
+export function DriftingOrb({ className = "" }: { className?: string }) {
+  return (
+    <div
+      aria-hidden
+      className={`pointer-events-none absolute inset-0 animate-drift bg-[url(/art/orb.webp)] bg-[length:auto_150%] bg-center bg-no-repeat ${className}`}
+    />
+  );
 }

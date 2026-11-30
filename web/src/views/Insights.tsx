@@ -126,7 +126,7 @@ function GateMatrix({ cards }: { cards: StatsCard[] }) {
 function GateRates({ gates }: { gates: Stats["gates"] }) {
   const list = GATE_ORDER.filter((g) => gates[g]).map((g) => ({ g, ...gates[g], total: gates[g].pass + gates[g].fail }));
   return (
-    <div className="space-y-3.5">
+    <div className="stagger space-y-3.5">
       {list.map((r) => (
         <div key={r.g}>
           <div className="flex items-baseline justify-between text-[12.5px]">
@@ -149,6 +149,7 @@ export function Insights({ stats }: { stats: Stats | null }) {
   const header = (
     <Hero
       icon={<ChartColumn />}
+      cover="insights"
       title="Insights"
       sub="Learning, measured. The first task that needs a capability pays the compile cost. Every similar task after that reuses the verified skill. Everything here is live from the board."
     />
@@ -174,7 +175,7 @@ export function Insights({ stats }: { stats: Stats | null }) {
     <>
       {header}
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_1.45fr]">
+      <div className="stagger grid gap-4 lg:grid-cols-[1fr_1.45fr]">
         <Reveal className="h-full"><SpeedUp compile={av.compile_s} reuse={av.reuse_s} /></Reveal>
         <Reveal delay={80} className="grid grid-cols-2 gap-4">
           <Tile label="Tasks" icon={<LayoutGrid className="h-3.5 w-3.5" />} value={<CountUp to={t.tasks} />}
@@ -188,7 +189,7 @@ export function Insights({ stats }: { stats: Stats | null }) {
         </Reveal>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1.45fr_1fr]">
+      <div className="stagger mt-4 grid gap-4 lg:grid-cols-[1.45fr_1fr]">
         <Reveal>
           <Panel title="Every task, by time taken" sub="One stem per task, in order. Log scale: a compile takes minutes, a reuse takes seconds. Hollow dots are tasks that failed.">
             <Legend items={(Object.keys(KIND) as Kind[]).map((k) => ({ color: KIND[k].color, label: KIND[k].label }))} />

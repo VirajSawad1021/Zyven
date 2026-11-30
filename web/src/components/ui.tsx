@@ -3,7 +3,7 @@
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import type { Tone } from "../lib/labels";
-import { CountUp, Reveal } from "./motion";
+import { CountUp, Reveal, Stars } from "./motion";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "light";
 type Size = "sm" | "md" | "lg";
@@ -69,39 +69,48 @@ export function Eyebrow({ children }: { children: ReactNode }) {
   return <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">{children}</p>;
 }
 
-/** The page title block, optional icon tile, a 32px title, one line of description, actions right. */
-export function PageHeader({ eyebrow, title, sub, right, icon }: {
-  eyebrow?: ReactNode; title: ReactNode; sub?: ReactNode; right?: ReactNode; icon?: ReactNode;
+/** The page title block: a painted cover that slowly breathes, the icon tile sitting on its lower edge, a 32px title,
+ * one line of description and actions on the right. `cover` picks the painting (the same seed always gets the same one). */
+export function PageHeader({ eyebrow, title, sub, right, icon, cover }: {
+  eyebrow?: ReactNode; title: ReactNode; sub?: ReactNode; right?: ReactNode; icon?: ReactNode; cover?: string;
 }) {
   return (
-    <Reveal className="mb-7">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          {icon && (
-            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-[10px] border border-line bg-panel text-ink [&_svg]:h-5 [&_svg]:w-5">
-              {icon}
-            </div>
-          )}
-          {eyebrow && <p className="mb-1.5 text-[12px] font-medium text-muted">{eyebrow}</p>}
-          <h1 className="text-[28px] font-semibold leading-[1.15] tracking-[-0.02em] text-ink sm:text-[32px]">{title}</h1>
-          {sub && <p className="mt-2 max-w-[640px] text-[14px] leading-relaxed text-body">{sub}</p>}
+    <div className="mb-7">
+      {cover && (
+        <div className={`cover-in art grain art-breathe relative -mx-4 -mt-8 mb-0 h-[132px] overflow-hidden sm:-mx-8 sm:-mt-10 sm:h-[168px] ${artFor(cover)}`}>
+          <Stars seed={cover} count={7} from={40} to={96} />
+          <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-b from-transparent to-canvas/40" />
         </div>
-        {right && <div className="flex flex-wrap items-center gap-2">{right}</div>}
-      </div>
-    </Reveal>
+      )}
+      <Reveal>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            {icon && (
+              <div className={`icon-pop relative z-10 mb-3 flex h-14 w-14 items-center justify-center rounded-xl border border-line bg-canvas text-ink shadow-[0_8px_24px_-12px_rgba(27,25,21,0.35)] [&_svg]:h-6 [&_svg]:w-6 ${cover ? "-mt-7" : ""}`}>
+                {icon}
+              </div>
+            )}
+            {eyebrow && <p className="mb-1.5 text-[12px] font-medium text-muted">{eyebrow}</p>}
+            <h1 className="text-[28px] font-semibold leading-[1.15] tracking-[-0.02em] text-ink sm:text-[34px]">{title}</h1>
+            {sub && <p className="mt-2 max-w-[640px] text-[14px] leading-relaxed text-body">{sub}</p>}
+          </div>
+          {right && <div className="flex flex-wrap items-center gap-2">{right}</div>}
+        </div>
+      </Reveal>
+    </div>
   );
 }
 
-/** Kept for the views that call it: now the same calm page header, with the story as its description. */
-export function Hero({ eyebrow, title, sub, right, icon }: {
-  eyebrow?: ReactNode; title: ReactNode; sub?: ReactNode; right?: ReactNode; icon?: ReactNode;
+/** The views call it Hero: the same page header. */
+export function Hero({ eyebrow, title, sub, right, icon, cover }: {
+  eyebrow?: ReactNode; title: ReactNode; sub?: ReactNode; right?: ReactNode; icon?: ReactNode; cover?: string;
 }) {
-  return <PageHeader eyebrow={eyebrow} title={title} sub={sub} right={right} icon={icon} />;
+  return <PageHeader eyebrow={eyebrow} title={title} sub={sub} right={right} icon={icon} cover={cover} />;
 }
 
 export function Stat({ value, label, icon }: { value: ReactNode; label: string; icon?: ReactNode }) {
   return (
-    <div className="rounded-[10px] border border-line bg-canvas px-3.5 py-3 transition-colors hover:border-line-strong">
+    <div className="lift rounded-[10px] border border-line bg-canvas px-3.5 py-3">
       <p className="flex items-center gap-1.5 text-[11.5px] text-muted">{icon}{label}</p>
       <p className="mt-1 text-[20px] font-semibold leading-tight tracking-[-0.02em] tabular-nums text-ink">
         {typeof value === "number" ? <CountUp to={value} /> : value}
@@ -123,28 +132,31 @@ export function ErrorNote({ message }: { message: string | null }) {
   );
 }
 
-/** The painted art backgrounds are gone; callers keep working and get a quiet panel surface instead. */
-export function artFor(seed: string) {
-  void seed;
-  return "";
+const ARTS = ["art-warm", "art-sage", "art-orb"] as const;
+export function artFor(seed: string): (typeof ARTS)[number] {
+  return ARTS[[...seed].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % ARTS.length];
 }
 
-export function ArtFrame({ className = "", children }: { seed: string; className?: string; children: ReactNode }) {
-  return <div className={`relative overflow-hidden border border-line bg-panel ${className}`}>{children}</div>;
+/** A painted surface with film grain; frosted content floats on it. */
+export function ArtFrame({ seed, art, className = "", children }: { seed: string; art?: (typeof ARTS)[number]; className?: string; children: ReactNode }) {
+  return <div className={`art grain relative overflow-hidden ${art ?? artFor(seed)} ${className}`}>{children}</div>;
 }
 
-export function Empty({ title, body, action, icon }: { title: string; body?: ReactNode; action?: ReactNode; seed?: string; icon?: ReactNode }) {
+export function Empty({ title, body, action, icon, seed = "empty", art }: { title: string; body?: ReactNode; action?: ReactNode; seed?: string; icon?: ReactNode; art?: (typeof ARTS)[number] }) {
   return (
-    <div className="animate-page rounded-[10px] border border-dashed border-line-strong bg-panel/50 px-6 py-12 text-center">
-      {icon && (
-        <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-[10px] border border-line bg-canvas text-muted [&_svg]:h-[18px] [&_svg]:w-[18px]">
-          {icon}
-        </div>
-      )}
-      <p className="text-[15px] font-semibold text-ink">{title}</p>
-      {body && <p className="mx-auto mt-1 max-w-[440px] text-[13px] leading-relaxed text-body">{body}</p>}
-      {action && <div className="mt-4">{action}</div>}
-    </div>
+    <ArtFrame seed={seed} art={art} className="art-breathe rounded-xl px-6 py-14 text-center animate-page">
+      <Stars seed={seed} count={9} />
+      <div className="frost relative z-10 mx-auto max-w-[460px] rounded-xl px-5 py-6 shadow-[0_8px_24px_-14px_rgba(27,25,21,0.35)]">
+        {icon && (
+          <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-[10px] border border-line bg-canvas text-muted [&_svg]:h-[18px] [&_svg]:w-[18px]">
+            {icon}
+          </div>
+        )}
+        <p className="text-[15px] font-semibold text-ink">{title}</p>
+        {body && <p className="mx-auto mt-1 max-w-[440px] text-[13px] leading-relaxed text-body">{body}</p>}
+        {action && <div className="mt-4">{action}</div>}
+      </div>
+    </ArtFrame>
   );
 }
 

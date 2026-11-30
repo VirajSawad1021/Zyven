@@ -59,66 +59,71 @@ function Status() {
   );
 }
 
-function NavLink({ it, active, count, onClick }: { it: NavItem; active: boolean; count: number; onClick?: () => void }) {
+/** The workspace pages as one pill bar; a white highlight slides to the active page. */
+function TopNav({ path }: { path: string }) {
+  const counts = useCounts();
+  const navRef = useRef<HTMLElement>(null);
+  const markRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const place = () => {
+      const nav = navRef.current, mark = markRef.current;
+      const link = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!nav || !mark) return;
+      if (!link) { mark.style.opacity = "0"; return; }
+      mark.style.width = `${link.offsetWidth}px`;
+      mark.style.transform = `translateX(${link.offsetLeft}px)`;
+      mark.style.opacity = "1";
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [path, counts.approvals, counts.skills]);
   return (
-    <Link
-      href={it.href}
-      onClick={onClick}
-      aria-current={active ? "page" : undefined}
-      className={`group relative flex h-9 items-center gap-2 rounded-md border px-2.5 text-[13px] font-medium transition-colors duration-150 lg:h-8 ${
-        active
-          ? "border-line bg-canvas text-ink shadow-[0_1px_0_rgba(27,25,21,0.04)]"
-          : "border-transparent text-body hover:bg-panel-2 hover:text-ink"
-      }`}
-    >
-      <it.icon className={`h-4 w-4 shrink-0 transition-colors ${active ? "text-ink" : "text-muted group-hover:text-body"}`} strokeWidth={1.75} />
-      <span className="truncate">{it.label}</span>
-      {count > 0 && (
-        <span className={`ml-auto flex h-[18px] min-w-[18px] items-center justify-center rounded-[5px] px-1 text-[10.5px] font-semibold tabular-nums ${
-          it.badge === "approvals" ? "bg-ink text-white" : "bg-panel-2 text-muted"}`}>{count}</span>
-      )}
-    </Link>
+    <nav ref={navRef} aria-label="Workspace" className="relative hidden items-center gap-0.5 rounded-full border border-line bg-panel-2/70 p-1 lg:flex">
+      <span ref={markRef} aria-hidden
+        className="pointer-events-none absolute left-0 top-1 bottom-1 rounded-full bg-canvas opacity-0 shadow-[0_1px_3px_rgba(27,25,21,0.1)] transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]" />
+      {NAV.map((it) => {
+        const active = isActive(it.href, path);
+        const n = it.badge ? counts[it.badge] : 0;
+        return (
+          <Link key={it.href} href={it.href} title={it.hint} aria-current={active ? "page" : undefined}
+            className={`group relative z-10 flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-colors duration-150 ${
+              active ? "text-ink" : "text-body hover:text-ink"}`}>
+            <it.icon className={`h-[15px] w-[15px] shrink-0 transition-colors ${active ? "text-ink" : "text-muted group-hover:text-body"}`} strokeWidth={1.75} />
+            {it.label}
+            {n > 0 && (
+              <span className={`flex h-[17px] min-w-[17px] items-center justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums ${
+                it.badge === "approvals" ? "bg-ink text-white" : "bg-canvas text-muted"}`}>{n}</span>
+            )}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
 
-function Sidebar({ path, onNavigate, onSearch }: { path: string; onNavigate?: () => void; onSearch: () => void }) {
+/** Below lg: the same pages as a dropdown sheet under the header, grouped. */
+function MobileMenu({ path, onNavigate }: { path: string; onNavigate: () => void }) {
   const counts = useCounts();
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex h-14 items-center px-4">
-        <Logo href="/" onClick={onNavigate} />
-      </div>
-      <div className="px-3">
-        <button
-          onClick={onSearch}
-          className="flex h-9 w-full items-center gap-2 rounded-md border border-line bg-canvas px-2.5 text-[13px] text-muted transition-colors hover:border-line-strong hover:text-body lg:h-8"
-        >
-          <Search className="h-3.5 w-3.5" strokeWidth={2} />
-          Search or jump to
-          <span className="ml-auto hidden items-center gap-0.5 lg:flex"><kbd className="kbd">Ctrl</kbd><kbd className="kbd">K</kbd></span>
-        </button>
-      </div>
-      <nav className="scroll-quiet mt-4 flex-1 space-y-5 overflow-y-auto px-3 pb-4" aria-label="Workspace">
-        {GROUPS.map((g) => (
-          <div key={g.label}>
-            <p className="mb-1 px-2.5 text-[11px] font-medium text-muted">{g.label}</p>
-            <div className="space-y-px">
-              {g.items.map((it) => (
-                <NavLink key={it.href} it={it} active={isActive(it.href, path)} count={it.badge ? counts[it.badge] : 0}
-                  onClick={onNavigate} />
-              ))}
-            </div>
-          </div>
-        ))}
-      </nav>
-      <div className="flex items-center justify-between border-t border-line px-4 py-3">
-        <Status />
-        <a href="https://github.com/VirajSawad1021/Zyven" target="_blank" rel="noreferrer"
-          className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[12px] text-muted transition-colors hover:bg-panel-2 hover:text-ink">
-          GitHub <ArrowUpRight className="h-3 w-3" />
-        </a>
-      </div>
-    </div>
+    <nav aria-label="Workspace" className="animate-fade-in border-t border-line bg-canvas px-3 pb-4 pt-2 lg:hidden">
+      {GROUPS.map((g) => (
+        <div key={g.label} className="mt-2">
+          <p className="mb-1 px-3 text-[11px] font-medium text-muted">{g.label}</p>
+          {g.items.map((it) => {
+            const active = isActive(it.href, path);
+            const n = it.badge ? counts[it.badge] : 0;
+            return (
+              <Link key={it.href} href={it.href} onClick={onNavigate} aria-current={active ? "page" : undefined}
+                className={`flex h-10 items-center gap-2.5 rounded-lg px-3 text-[14px] font-medium ${active ? "bg-panel-2 text-ink" : "text-body hover:bg-panel-2/60"}`}>
+                <it.icon className="h-4 w-4 text-muted" strokeWidth={1.75} /> {it.label}
+                {n > 0 && <span className="ml-auto text-[12px] tabular-nums text-muted">{n}</span>}
+              </Link>
+            );
+          })}
+        </div>
+      ))}
+    </nav>
   );
 }
 
@@ -209,13 +214,13 @@ function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void 
   );
 }
 
-/** The app frame, a quiet sidebar, a breadcrumb bar, and the page on a warm paper canvas. */
+/** The app frame: a sticky header with the logo, one pill navigation and search; the page below on warm paper. */
 export function Shell({ children }: { children: ReactNode }) {
   const path = norm(usePathname() ?? "/app/");
   const [drawer, setDrawer] = useState(false);
   const [palette, setPalette] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
-  const page = NAV.find((n) => isActive(n.href, path));
+  const [scrolled, setScrolled] = useState(false);
   const wide = path.startsWith("/app/explore");
 
   const openPalette = () => {
@@ -227,6 +232,13 @@ export function Shell({ children }: { children: ReactNode }) {
     setPalette(false);
     opener.current?.focus?.();
   };
+
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 4);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -242,49 +254,32 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-canvas">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] border-r border-line bg-cream lg:block">
-        <Sidebar path={path} onSearch={openPalette} />
-      </aside>
-
-      {drawer && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 animate-fade-in bg-ink/20" onClick={() => setDrawer(false)} aria-hidden />
-          <aside className="relative h-full w-[272px] max-w-[85vw] animate-[slide-in_0.22s_cubic-bezier(0.16,1,0.3,1)_both] border-r border-line bg-cream shadow-[12px_0_32px_-20px_rgba(27,25,21,0.35)]">
-            <button onClick={() => setDrawer(false)} aria-label="Close menu"
-              className="absolute right-2 top-3 rounded-md p-2 text-muted hover:bg-panel-2 hover:text-ink">
-              <X className="h-4 w-4" />
-            </button>
-            <Sidebar path={path} onNavigate={() => setDrawer(false)} onSearch={openPalette} />
-          </aside>
-        </div>
-      )}
-
-      <div className="lg:pl-[248px]">
-        <header className="sticky top-0 z-20 flex h-12 items-center gap-2 border-b border-line bg-canvas/95 px-3 sm:px-5">
-          <button onClick={() => setDrawer(true)} aria-label="Open menu"
-            className="rounded-md p-2 text-body hover:bg-panel-2 hover:text-ink lg:hidden">
-            <Menu className="h-4 w-4" />
-          </button>
-          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13px]">
-            <span className="text-muted">Zyven</span>
-            <span className="text-line-strong">/</span>
-            <span className="flex min-w-0 items-center gap-1.5 font-medium text-ink">
-              {page && <page.icon className="h-3.5 w-3.5 shrink-0 text-muted" strokeWidth={1.75} />}
-              <span className="truncate">{page?.label ?? "Board"}</span>
-            </span>
-          </nav>
+      <header className={`sticky top-0 z-30 border-b transition-[background,border-color] duration-200 ${
+        scrolled || drawer ? "border-line bg-canvas/90 backdrop-blur-md" : "border-transparent bg-canvas"}`}>
+        <div className={`mx-auto flex h-16 items-center gap-3 px-4 sm:px-8 ${wide ? "max-w-[1320px]" : "max-w-[1240px]"}`}>
+          <Logo href="/" />
+          <div className="flex flex-1 justify-center"><TopNav path={path} /></div>
           <button onClick={openPalette} aria-label="Search or jump to"
-            className="ml-auto flex h-8 items-center gap-2 rounded-md px-2 text-[12.5px] text-muted transition-colors hover:bg-panel-2 hover:text-ink">
+            className="flex h-8 items-center gap-2 rounded-full border border-line px-3 text-[12.5px] text-muted transition-colors hover:border-line-strong hover:text-ink">
             <Search className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Search</span>
-            <span className="hidden items-center gap-0.5 sm:flex"><kbd className="kbd">Ctrl</kbd><kbd className="kbd">K</kbd></span>
+            <span className="hidden items-center gap-0.5 xl:flex"><kbd className="kbd">Ctrl</kbd><kbd className="kbd">K</kbd></span>
           </button>
-        </header>
+          <span className="hidden xl:inline-flex"><Status /></span>
+          <a href="https://github.com/VirajSawad1021/Zyven" target="_blank" rel="noreferrer"
+            className="hidden items-center gap-0.5 rounded-full px-2 py-1 text-[12.5px] text-muted transition-colors hover:bg-panel-2 hover:text-ink xl:inline-flex">
+            GitHub <ArrowUpRight className="h-3 w-3" />
+          </a>
+          <button onClick={() => setDrawer((o) => !o)} aria-label={drawer ? "Close menu" : "Open menu"} aria-expanded={drawer}
+            className="rounded-full p-2 text-body hover:bg-panel-2 hover:text-ink lg:hidden">
+            {drawer ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          </button>
+        </div>
+        {drawer && <MobileMenu path={path} onNavigate={() => setDrawer(false)} />}
+      </header>
 
-        <main key={path} className={`mx-auto px-4 pb-20 pt-8 sm:px-8 sm:pt-10 ${wide ? "max-w-[1320px]" : "max-w-[1120px]"}`}>
-          <div className="animate-page">{children}</div>
-        </main>
-      </div>
+      <main key={path} className={`mx-auto px-4 pb-20 pt-8 sm:px-8 sm:pt-10 ${wide ? "max-w-[1320px]" : "max-w-[1120px]"}`}>
+        <div className="page-in">{children}</div>
+      </main>
 
       <CommandPalette open={palette} onClose={closePalette} />
     </div>

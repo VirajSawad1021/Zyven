@@ -1,7 +1,6 @@
 @import "tailwindcss";
 
-/* Zyven design tokens: warm paper, ink and hairlines.
-   The product UI is monochrome ink; colour comes only from status text and data. */
+/* Zyven design tokens: warm paper, ink and hairlines; colour comes from the paintings and status text. */
 @theme {
   --font-sans: var(--font-geist), "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: var(--font-geist-mono), "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -22,7 +21,7 @@
   --color-accent: #1b1915;
   --color-accent-ink: #000000;
   --color-accent-soft: #efece6;
-  --color-clay: #1b1915; /* legacy name: now ink, never orange */
+  --color-clay: #1b1915; /* legacy name: ink */
   --color-olive: #4a5a3f;
   --color-bronze: #855b2e;
 
@@ -39,6 +38,8 @@
   --animate-rise: rise 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-page: page 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-drift: drift 12s ease-in-out infinite;
+  --animate-twinkle: twinkle 3.2s ease-in-out infinite;
   --animate-marquee: marquee 38s linear infinite;
   @keyframes grow {
     from { transform: scaleX(0); }
@@ -86,6 +87,27 @@ html, body { background: var(--color-canvas); color: var(--color-ink); font-fami
 body { margin: 0; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 ::selection { background: #e6e1d6; color: var(--color-ink); }
 
+
+/* Soft oil paintings, used as backgrounds under frosted content. */
+.art { background-color: var(--color-cream-2); background-position: center; background-size: cover; }
+.art-warm { background-image: url("/art/warm.webp"); }
+.art-sage { background-image: url("/art/sage.webp"); }
+.art-orb { background-image: url("/art/orb.webp"); }
+
+/* Film grain over painted surfaces. */
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.18;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.6'/></svg>");
+}
+
+/* A painting that breathes: a very slow drift and zoom (off for reduced motion, see the rule below). */
+.art-breathe { animation: breathe 36s ease-in-out infinite alternate; }
+@keyframes breathe { from { background-position: 47% 44%; background-size: 112%; } to { background-position: 53% 56%; background-size: 118%; } }
 
 .frost { background: rgba(253, 252, 250, 0.94); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 
@@ -139,3 +161,96 @@ body { margin: 0; -webkit-font-smoothing: antialiased; text-rendering: optimizeL
 /* Landing mock: the six gates turn green one after another (they are already green at rest). */
 @keyframes gate-tick { from { background: var(--color-panel-2); color: var(--color-muted); } to { background: var(--color-good-bg); color: var(--color-good); } }
 .gate-pill { animation: gate-tick 0.35s ease-out both; }
+
+/* Showcase tab change: the new demo settles into place (never hidden). */
+@keyframes swap { from { transform: translateY(12px) scale(0.985); } to { transform: none; } }
+
+/* Board lists: children settle in one after another (transform only, so nothing is ever hidden or blurred). */
+@keyframes settle { from { transform: translateY(14px) scale(0.98); } to { transform: none; } }
+.stagger > * { animation: settle 0.55s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.stagger > :nth-child(2) { animation-delay: 50ms; } .stagger > :nth-child(3) { animation-delay: 100ms; }
+.stagger > :nth-child(4) { animation-delay: 150ms; } .stagger > :nth-child(5) { animation-delay: 200ms; }
+.stagger > :nth-child(6) { animation-delay: 250ms; } .stagger > :nth-child(7) { animation-delay: 300ms; }
+.stagger > :nth-child(8) { animation-delay: 350ms; } .stagger > :nth-child(n+9) { animation-delay: 400ms; }
+
+/* Cards that respond to the pointer: a small lift and a softer, deeper shadow. */
+.lift { transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s, border-color 0.2s; }
+.lift:hover { transform: translateY(-3px); box-shadow: 0 18px 40px -26px rgba(20, 20, 19, 0.45); border-color: var(--color-line-strong); }
+
+/* Progress bars fill from the left when they appear. */
+.bar-grow { transform-origin: left; animation: grow 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+/* The main page slides up into place. */
+@keyframes page-in { from { transform: translateY(10px); } to { transform: none; } }
+.page-in { animation: page-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+/* Hero: words rise into place one after another. */
+@keyframes word-rise { from { transform: translateY(0.32em); } to { transform: none; } }
+.hero-word { animation: word-rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+/* Showcase: the next demo slides in from the side it comes from. */
+@keyframes swap-next { from { transform: translateX(28px) scale(0.99); } to { transform: none; } }
+@keyframes swap-prev { from { transform: translateX(-28px) scale(0.99); } to { transform: none; } }
+.swap-next { animation: swap-next 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; display: inline-block; width: 100%; }
+.swap-prev { animation: swap-prev 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; display: inline-block; width: 100%; }
+
+/* Page covers unveil with a slow settle; the page icon pops onto the cover's edge. */
+@keyframes cover-in { from { background-size: 122%; background-position: 50% 40%; opacity: 0.6; } to { background-size: 112%; background-position: 47% 44%; opacity: 1; } }
+.cover-in { animation: cover-in 1.1s cubic-bezier(0.22, 1, 0.36, 1) both, breathe 36s ease-in-out 1.1s infinite alternate; }
+@keyframes icon-pop { 0% { transform: translateY(10px) scale(0.85); } 70% { transform: translateY(-2px) scale(1.04); } 100% { transform: none; } }
+.icon-pop { animation: icon-pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s both; }
+.icon-pop:hover { transform: rotate(-6deg) scale(1.05); transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+/* Small chips (suggestions, filters) rise in a row. */
+.chips-in > * { animation: settle 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.chips-in > :nth-child(2) { animation-delay: 40ms; } .chips-in > :nth-child(3) { animation-delay: 80ms; }
+.chips-in > :nth-child(4) { animation-delay: 120ms; } .chips-in > :nth-child(n+5) { animation-delay: 160ms; }
+
+/* Scroll reveal: sections glide up as they enter the viewport. They are always visible; only their position eases. */
+.reveal { transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1); }
+.reveal:not(.in) { transform: translateY(16px); }
+.grow-on-reveal { transform-origin: left; transition: transform 1.3s cubic-bezier(0.16, 1, 0.3, 1) 0.2s; }
+.reveal:not(.in) .grow-on-reveal { transform: scaleX(0); }
+.vis-item { transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+.vis-item:nth-child(2) { transition-delay: 0.1s; } .vis-item:nth-child(3) { transition-delay: 0.2s; } .vis-item:nth-child(4) { transition-delay: 0.3s; }
+.reveal:not(.in) .vis-item { transform: translateX(-32px); }
+.vis-item:hover { transform: translateX(4px); }
+/* Gate icons draw their own outline when they scroll into view. */
+.draw * { stroke-dasharray: 320; stroke-dashoffset: 0; transition: stroke-dashoffset 1.6s cubic-bezier(0.65, 0, 0.35, 1) 0.2s; }
+.reveal:not(.in) .draw * { stroke-dashoffset: 320; }
+.group:hover .draw * { stroke: #fff; }
+
+/* Tasks and Skills motion (transform-only, like everything above). */
+.no-scrollbar { scrollbar-width: none; } .no-scrollbar::-webkit-scrollbar { display: none; }
+/* Gate segments fill one after another. */
+.seg-fill > * > i { display: block; height: 100%; border-radius: inherit; transform-origin: left; animation: grow 0.55s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.seg-fill > :nth-child(2) > i { animation-delay: 0.09s; } .seg-fill > :nth-child(3) > i { animation-delay: 0.18s; }
+.seg-fill > :nth-child(4) > i { animation-delay: 0.27s; } .seg-fill > :nth-child(5) > i { animation-delay: 0.36s; }
+.seg-fill > :nth-child(6) > i { animation-delay: 0.45s; }
+/* Agent steps slide in when the list opens. */
+@keyframes step-in { from { transform: translateX(-10px); } to { transform: none; } }
+.steps-in > li { animation: step-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) both; }
+/* A live task has a slow light sweeping across it. */
+.live-sheen { position: relative; overflow: hidden; }
+.live-sheen::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,0.55) 50%, transparent 70%); transform: translateX(-100%); animation: sheen 2.4s ease-in-out infinite; }
+@keyframes sheen { to { transform: translateX(100%); } }
+/* The answer settles in with a small spring. */
+@keyframes answer-in { 0% { transform: translateY(10px) scale(0.98); } 70% { transform: translateY(-1px) scale(1.005); } 100% { transform: none; } }
+.answer-in { animation: answer-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+/* State changes in the agent panel. */
+.state-swap { animation: swap 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+/* The composer glows softly while focused. */
+.focus-glow { transition: box-shadow 0.35s, border-color 0.35s, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+.focus-glow:focus-within { box-shadow: 0 0 0 4px var(--color-accent-soft), 0 18px 44px -26px rgba(27, 25, 21, 0.5); transform: translateY(-1px); }
+/* Icons nudge inside a hovered button or card. */
+.nudge { transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+.group:hover .nudge, button:hover > .nudge { transform: translateX(2px) rotate(-8deg); }
+/* Health ring draws itself. */
+@keyframes ring-draw { from { stroke-dashoffset: 100; } }
+.ring-draw { animation: ring-draw 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both; }
+/* Skill tiles: the painting drifts and the badges lift on hover. */
+.mask-fade-r { mask-image: linear-gradient(to right, black 85%, transparent); }
+.tile-art { transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1); }
+.group:hover .tile-art { transform: scale(1.12) translate(3%, -3%); }
+.tile-badge { transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+.group:hover .tile-badge { transform: translateY(-2px); }
