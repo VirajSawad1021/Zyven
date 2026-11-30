@@ -16,6 +16,7 @@ class CandidateCapability(BaseModel):
     entry_points: list[str] = Field(description="fully qualified symbol ids copied exactly from the digest")
     why_agents_need_it: str = Field(description="why a language model cannot reliably do this without a tool")
     risk_notes: list[str] = Field(default_factory=list, description="side effects, heavy deps, or uncertainty")
+    tests: list[str] = Field(default_factory=list, description="reviewer-chosen upstream test files to run (repo-relative)")
 
 
 class ScoutResult(BaseModel):
@@ -92,8 +93,9 @@ class DiffCase(BaseModel):
     args: dict[str, str | int | float | bool] = Field(description="arguments for the tool call")
     field: str = Field(description="one return field of the tool to check")
     reference_imports: list[str] = Field(description="import statements for the reference expression")
-    reference_expr: str = Field(description="ONE Python expression that calls the library directly and evaluates "
-                                            "to the value the tool must return in `field` (same JSON type/format). "
+    reference_expr: str = Field(description="a short Python program that calls the library directly: optional setup "
+                                            "statements on separate lines, then a LAST line that is one expression "
+                                            "evaluating to the value the tool must return in `field` (same JSON type/format). "
                                             "Refer to the case's arguments as {arg_name} placeholders, e.g. "
                                             "stdnum.luhn.checksum({number})")
 

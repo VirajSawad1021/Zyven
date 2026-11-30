@@ -10,15 +10,16 @@ that still cannot be resolved is removed and recorded, never passed downstream.
 
 from __future__ import annotations
 
+import ast
 import keyword
 import logging
 import re
 from dataclasses import dataclass, field
 
-from zyven.ai.provider import ModelProvider
-from zyven.ai.schemas import AdapterCode, CandidateCapability, CapabilitySpec, DiffTests, ScoutResult
-from zyven.analysis.analyzer import Analysis
-from zyven.analysis.miner import evidence_packet, repo_digest
+from zyven.ai.provider import ModelProvider, ProviderError
+from zyven.ai.schemas import AdapterCode, CandidateCapability, CapabilitySpec, DiffTests, ScoutResult, ToolImpl
+from zyven.analysis.analyzer import Analysis, _dotted
+from zyven.analysis.miner import construction_signatures, evidence_packet, repo_digest
 from zyven.analysis.refs import RefResolver
 
 log = logging.getLogger(__name__)
@@ -166,28 +167,73 @@ def related_facts(a: Analysis, tool) -> list[str]:
 
 
 def _covers(tool, fact: str) -> bool:
-    """Whether one of the tool's return fields already carries this fact (by name or description)."""
+    """Whether one of the tool's return fields already carries this fact (by name or description).
+
+    Fact names may carry a prefix (get_weekday, to_weekday, calc_weekday) that the return field omits,
+    and vice-versa.  Strip all _FACT_PREFIXES from both the fact name and the return field name before
+    comparing so that legitimate coverage is never under-counted.
+    """
     norm = lambda x: re.sub(r"[^a-z0-9]", "", x.lower())  # noqa: E731
-    key = fact
-    for p in _FACT_PREFIXES:
-        key = key.removeprefix(p)
-    k = norm(key)
-    return any(k and (k in norm(r.name) or (len(norm(r.name)) >= 3 and norm(r.name) in k) or k in norm(r.description))
-               for r in tool.returns)
+
+    def _strip_prefixes(name: str) -> str:
+        for p in _FACT_PREFIXES:
+            name = name.removeprefix(p)
+        return name
+
+    k = norm(_strip_prefixes(fact))
+    if not k:
+        return False
+    for r in tool.returns:
+        rk = norm(_strip_prefixes(r.name))
+        rd = norm(r.description)
+        if k in rk or (len(rk) >= 3 and rk in k) or k in rd:
+            return True
+    return False
+
+
+# Minimum number of uncovered related facts required to trigger the *partial-coverage* warning.
+# When a tool already returns some facts but is still missing this many or more, the lint fires again
+# so the Architect is nudged to keep enriching the output.
+_PARTIAL_MISSING_THRESHOLD = 2
 
 
 def lint_interface(spec: CapabilitySpec, a: Analysis | None = None) -> list[str]:
-    """Deterministic agent-usability checks on a spec (no model involved). With the analysis, also checks that
-    each tool returns at least one related fact the library computes directly."""
+    """Deterministic agent-usability checks on a spec (no model involved).
+
+    With the analysis, runs two related-fact checks per tool:
+
+    1. **No coverage** – the tool returns none of the library-computable facts for its input.
+       This is the original check and triggers a strong warning.
+    2. **Partial coverage** – the tool already returns at least one related fact but still omits
+       two or more additional ones the library can compute directly from the same input.  This is
+       a softer nudge so the Architect continues enriching the tool's output without having to
+       start from scratch.
+
+    Both checks list only the *uncovered* fact names so the revision prompt is actionable.
+    """
     w: list[str] = []
     for t in spec.tools:
         if a is not None:
             facts = related_facts(a, t)
-            if facts and not any(_covers(t, f) for f in facts):
-                shown = ", ".join(facts[:_RELATED_SHOWN])
-                w.append(f"{t.name}: returns none of the related facts the library computes directly from the same "
-                         f"input ({shown}); add the ones an agent would need for follow-up questions as named "
-                         "return fields, computed by calling the library, so the agent never derives them itself")
+            if facts:
+                missing = [f for f in facts if not _covers(t, f)]
+                covered_count = len(facts) - len(missing)
+                if covered_count == 0:
+                    # No related fact is present at all – original strong warning.
+                    shown = ", ".join(missing[:_RELATED_SHOWN])
+                    w.append(
+                        f"{t.name}: returns none of the related facts the library computes directly from the same "
+                        f"input ({shown}); add the ones an agent would need for follow-up questions as named "
+                        "return fields, computed by calling the library, so the agent never derives them itself"
+                    )
+                elif len(missing) >= _PARTIAL_MISSING_THRESHOLD:
+                    # Some facts covered but several more are available – softer nudge.
+                    shown = ", ".join(missing[:_RELATED_SHOWN])
+                    w.append(
+                        f"{t.name}: already returns {covered_count} related fact(s) but still omits "
+                        f"{len(missing)} the library computes directly ({shown}); consider adding them as "
+                        "named return fields so the agent avoids redundant follow-up tool calls"
+                    )
         comps = [p.name for p in t.params if p.name.lower().split("_")[-1] in _COMPONENT_NAMES]
         if len(comps) >= 3:
             w.append(f"{t.name}: inputs {comps} are components of one value; take ONE natural-format string "
@@ -336,13 +382,45 @@ def _impl_evidence(a: Analysis, spec: CapabilitySpec) -> str:
     return evidence_packet(a, ids or spec.included_symbols, max_chars=14000)
 
 
+def _tester_evidence(a: Analysis, spec: CapabilitySpec) -> str:
+    """The Tester's evidence: first how to build every library object it may need (constructor and factory
+    signatures, each with a real call from the library's tests), then the source evidence. Only the source evidence is
+    ever cut to fit; the signatures are what a reference program must get right."""
+    ids = list(dict.fromkeys(s for t in spec.tools for s in t.implementation_symbols)) or spec.included_symbols
+    build = construction_signatures(a, ids)
+    head = (f"HOW TO BUILD THE LIBRARY'S OBJECTS (exact constructor and factory signatures; call them exactly "
+            f"like this)\n{build}\n\n") if build else ""
+    return head + _impl_evidence(a, spec)
+
+
 def compiler(provider: ModelProvider, a: Analysis, spec: CapabilitySpec) -> AdapterCode:
     system = ("You are the Compiler role of a capability compiler. You write the bodies of MCP tool functions "
               f"that wrap an existing Python library. {UNTRUSTED_NOTE}\n{_CODE_RULES}\n"
               "Return one entry per tool in the spec, with the same tool names.")
     user = f"CAPABILITY SPEC\n{spec.model_dump_json(indent=1)}\n\nLIBRARY EVIDENCE\n{_impl_evidence(a, spec)}"
-    return provider.generate_structured([{"role": "system", "content": system}, {"role": "user", "content": user}],
-                                        AdapterCode)
+    try:
+        return provider.generate_structured([{"role": "system", "content": system}, {"role": "user", "content": user}],
+                                            AdapterCode)
+    except ProviderError as whole:
+        if len(spec.tools) < 2:
+            raise
+        # One answer for every tool can be too long for a slow host (a free-tier host timed out twice at 240 s on a
+        # 3-tool spec). Ask per tool: each answer is short. Tools that still fail are left out; partial verification
+        # then drops them instead of the whole capability failing.
+        log.warning("compiler: whole-spec call failed (%s); asking per tool", str(whole)[:120])
+        got: list[ToolImpl] = []
+        for t in spec.tools:
+            one = spec.model_copy(update={"tools": [t]})
+            u = f"CAPABILITY SPEC\n{one.model_dump_json(indent=1)}\n\nLIBRARY EVIDENCE\n{_impl_evidence(a, one)}"
+            try:
+                out = provider.generate_structured([{"role": "system", "content": system},
+                                                    {"role": "user", "content": u}], AdapterCode)
+                got += [i for i in out.tools if i.tool == t.name][:1]
+            except ProviderError as e:
+                log.warning("compiler: tool %s failed on its own too: %s", t.name, str(e)[:120])
+        if not got:
+            raise whole
+        return AdapterCode(tools=got)
 
 
 def repair(provider: ModelProvider, a: Analysis, spec: CapabilitySpec, current: AdapterCode,
@@ -354,26 +432,71 @@ def repair(provider: ModelProvider, a: Analysis, spec: CapabilitySpec, current: 
     system = ("You are the Repair role of a capability compiler. Generated MCP tool bodies failed verification "
               "in a sandbox. Fix them with the smallest change that makes them correct. "
               f"{UNTRUSTED_NOTE}\n{_CODE_RULES}\nReturn corrected entries for the failing tools only.")
-    user = (f"FAILING TOOLS AND OBSERVED ERRORS\n" + "\n".join(f"- {k}: {v}" for k, v in failures.items())
-            + (f"\n\nEARLIER ATTEMPTS THAT ALSO FAILED\n" + "\n".join(history) if history else "")
+    user = ("FAILING TOOLS AND OBSERVED ERRORS\n" + "\n".join(f"- {k}: {v}" for k, v in failures.items())
+            + ("\n\nEARLIER ATTEMPTS THAT ALSO FAILED\n" + "\n".join(history) if history else "")
             + f"\n\nCURRENT CODE\n{cur.model_dump_json(indent=1)}\n\nSPEC (failing tools)\n{sub.model_dump_json(indent=1)}"
             + f"\n\nLIBRARY EVIDENCE\n{_impl_evidence(a, sub)}")
     return provider.generate_structured([{"role": "system", "content": system}, {"role": "user", "content": user}],
                                         AdapterCode)
 
 
-def tester(provider: ModelProvider, a: Analysis, spec: CapabilitySpec, per_tool: int = 3) -> DiffTests:
+def coverage_gaps(spec: CapabilitySpec, cases: list) -> dict[str, list[str]]:
+    """What the differential cases leave unexercised, per tool: no case at all, optional parameters never given a
+    value, and return fields never checked. A mutation test found exactly these holes: bugs in an optional branch, or
+    in a field no case compared, passed every gate."""
+    gaps: dict[str, list[str]] = {}
+    for t in spec.tools:
+        mine = [c for c in cases if c.tool == t.name]
+        if not mine:  # the worst gap of all: counted, never skipped (skipping it once reported "full coverage"
+            gaps[t.name] = ["write test cases for this tool: it has none"]  # while 4 of 6 tools had no case)
+            continue
+        set_params = {k for c in mine for k, v in c.args.items() if v is not None}
+        left_out = {p.name for p in t.params for c in mine if c.args.get(p.name) is None}
+        checked = {c.field for c in mine}
+        need = [f"set the optional parameter '{p.name}' (to a value other than its default) in at least one case"
+                for p in t.params if not p.required and p.name not in set_params]
+        # the default path is a branch of its own: a mutant that broke "descending omitted" in sort_versions survived
+        # because its only case set descending=False
+        need += [f"leave the optional parameter '{p.name}' out in at least one case (its default behaviour)"
+                 for p in t.params if not p.required and p.name not in left_out]
+        need += [f"check the return field '{r.name}' in at least one case" for r in t.returns if r.name not in checked]
+        if need:
+            gaps[t.name] = need
+    return gaps
+
+
+def tester(provider: ModelProvider, a: Analysis, spec: CapabilitySpec, per_tool: int = 3,
+           feedback: str = "", followups: bool = True) -> DiffTests:
     """Write differential tests from the spec and the library only. The Tester never sees the adapter code,
     so its reference expressions are an independent check that the tools compute what the library computes."""
     system = ("You are the Tester role of a capability compiler. For each tool in the spec, write "
               f"{per_tool} differential test cases: realistic arguments (include at least one valid and, where it "
-              "makes sense, one edge case), the return field to check, and ONE Python expression (using {arg_name} "
+              "makes sense, one edge case), the return field to check, and a short Python program (using {arg_name} "
               "placeholders for the case's arguments, never re-typed literal values) that calls the "
-              "library DIRECTLY to compute the exact value that field must contain, converted to the same JSON "
+              "library DIRECTLY to compute the exact value that field must contain. If the library needs an object "
+              "built first (a graph, a table), write those setup statements on their own lines, each a separate "
+              "statement, and make the LAST line one expression that evaluates to the value, with no semicolons, converted to the same JSON "
               "type and format the spec describes (e.g. wrap in str(...), format dates as 'YYYY-MM-DD'). "
+              "For example, with the standard library's collections module (write the same shape with the library "
+              "under test and its own names):\n"
+              "    c = collections.Counter()\n"
+              "    c.update({words})\n"
+              "    c.most_common(1)[0][0]\n"
+              "A method that changes an object in place (add_..., append, extend, update, sort) returns None, so never "
+              "chain another call onto it: `collections.Counter().update({words}).most_common(1)` fails; call it on "
+              "its own line. "
               "Prefer fields with a deterministic, library-computed value. Only import the library and pure stdlib. "
+              "COVERAGE (a bug hides wherever no case looks): across a tool's cases, (1) give every optional "
+              "parameter a non-default value in at least one case AND leave it out in another; (2) check every "
+              "return field in at least one case, including display or text fields when the spec says exactly how "
+              "they are formed, and for comparisons check each boolean field on the EQUAL case too; (3) include "
+              "boundary inputs that separate close outcomes: two EQUAL values for comparisons, an empty or "
+              "one-element input, zero, and the value right at a threshold. Write more cases than "
+              f"{per_tool} if that is what coverage takes. "
               f"{UNTRUSTED_NOTE}")
-    user = f"CAPABILITY SPEC\n{spec.model_dump_json(indent=1)}\n\nLIBRARY EVIDENCE\n{_impl_evidence(a, spec)}"
+    user = f"CAPABILITY SPEC\n{spec.model_dump_json(indent=1)}\n\nLIBRARY EVIDENCE\n{_tester_evidence(a, spec)}"
+    if feedback:  # earlier cases for these tools could not be used, and why
+        user = f"{feedback}\n\n{user}"
     tests = provider.generate_structured([{"role": "system", "content": system}, {"role": "user", "content": user}],
                                          DiffTests)
     names = {t.name: {r.name for r in t.returns} for t in spec.tools}
@@ -392,26 +515,31 @@ def tester(provider: ModelProvider, a: Analysis, spec: CapabilitySpec, per_tool:
     tests.cases = [c for c in tests.cases if usable(c)]
     modules = {m.name for m in a.modules}
 
-    def fix_import(line: str) -> str:
-        """`import pkg.mod.Class` is a common slip (a class is not a module): import the module instead."""
+    def fix_import(line: str) -> list[str]:
+        """`import pkg.mod.Class` is a common slip (a class is not a module): import the module, AND bind the name the
+        model meant to import. Models write `hijridate.convert.Hijri` and then use `Hijri`; importing only the module
+        left `Hijri` unbound, and Gemma 4 E4B lost most of its hijridate references to that NameError."""
         line = line.strip()
         if not line.startswith(("import ", "from ")):
             line = f"import {line}"  # models often list bare module paths
         if line.startswith("import ") and " as " not in line and "," not in line:
             target = line[len("import "):].strip()
+            cut = ""
             while "." in target and target not in modules and target.split(".")[0] in {p for p in a.packages}:
-                target = target.rsplit(".", 1)[0]
-            line = f"import {target}"
-        return line
+                target, cut = target.rsplit(".", 1)[0], target.rsplit(".", 1)[1]
+            if cut:  # both spellings then work: pkg.mod.Class(...) and Class(...)
+                return [f"import {target}", f"from {target} import {cut}"]
+            return [f"import {target}"]
+        return [line]
 
     # Cover every tool: a tool without a usable case can never pass the differential gate, so ask once more,
     # for just the tools that are missing.
     covered = {c.tool for c in tests.cases}
     missing = [t for t in spec.tools if t.name not in covered]
-    if missing:
+    if missing and followups:
         sub_spec = spec.model_copy(update={"tools": missing})
         sub_user = (f"CAPABILITY SPEC (WRITE TEST CASES FOR THESE MISSED TOOLS ONLY)\n"
-                    f"{sub_spec.model_dump_json(indent=1)}\n\nLIBRARY EVIDENCE\n{_impl_evidence(a, sub_spec)}")
+                    f"{sub_spec.model_dump_json(indent=1)}\n\nLIBRARY EVIDENCE\n{_tester_evidence(a, sub_spec)}")
         try:
             extra = provider.generate_structured(
                 [{"role": "system", "content": system}, {"role": "user", "content": sub_user}], DiffTests)
@@ -420,10 +548,51 @@ def tester(provider: ModelProvider, a: Analysis, spec: CapabilitySpec, per_tool:
         except Exception as e:  # best effort: the differential gate reports the tools that still lack cases
             log.warning("tester re-query for %s failed: %s", sorted(t.name for t in missing), str(e)[:200])
 
+    # Coverage: one targeted request for what the cases leave out (optional parameters, unchecked fields).
+    gaps = coverage_gaps(spec, tests.cases) if followups else {}
+    if gaps:
+        gap_spec = spec.model_copy(update={"tools": [t for t in spec.tools if t.name in gaps]})
+        gap_user = ("ADD TEST CASES THAT COVER WHAT THE EXISTING ONES MISS. Write only the new cases.\n"
+                    + "\n".join(f"- {tool}: " + "; ".join(need) for tool, need in gaps.items())
+                    + f"\n\nCAPABILITY SPEC (THESE TOOLS)\n{gap_spec.model_dump_json(indent=1)}"
+                    f"\n\nLIBRARY EVIDENCE\n{_tester_evidence(a, gap_spec)}")
+        try:
+            extra = provider.generate_structured(
+                [{"role": "system", "content": system}, {"role": "user", "content": gap_user}], DiffTests)
+            tests.cases.extend(c for c in extra.cases if c.tool in gaps and usable(c))
+        except Exception as e:  # best effort: the gaps are reported in the compile log either way
+            log.warning("tester coverage re-query for %s failed: %s", sorted(gaps), str(e)[:200])
+
+    roots = {p.split(".")[0] for p in a.packages}
     for c in tests.cases:
-        c.reference_imports = [fix_import(ln) for ln in c.reference_imports if ln.strip()]
-        root = c.reference_expr.strip().split(".")[0].split("(")[0]
-        if root in {p.split(".")[0] for p in a.packages} and not any(
-                ln.startswith(f"import {root}") for ln in c.reference_imports):
-            c.reference_imports.append(f"import {root}")
+        c.reference_imports = list(dict.fromkeys(x for ln in c.reference_imports if ln.strip() for x in fix_import(ln)))
+        for mod in used_modules(c.reference_expr, roots, modules):
+            have = [ln[len("import "):].split(" as ")[0].strip() for ln in c.reference_imports if ln.startswith("import ")]
+            if not any(h == mod or h.startswith(mod + ".") for h in have):  # `import a.b` already binds `a`
+                c.reference_imports.append(f"import {mod}")
     return tests
+
+
+def used_modules(program: str, roots: set[str], modules: set[str]) -> list[str]:
+    """The library modules a reference program reaches by dotted path, e.g. `pyluach.hebrewcal` for
+    `pyluach.hebrewcal.holiday(...)`. Each needs its own import line: `import pyluach` alone does not load
+    `pyluach.hebrewcal`, and Gemma 4 E4B lost pyluach references to that AttributeError. Adding the import changes
+    nothing the program computes. A name the program binds itself (`pyluach = ...`) is left alone."""
+    try:
+        tree = ast.parse(program)
+    except SyntaxError:
+        return []
+    bound = {t.id for n in ast.walk(tree) if isinstance(n, ast.Assign) for t in n.targets if isinstance(t, ast.Name)}
+    out: list[str] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.Attribute, ast.Name)):
+            continue
+        name = _dotted(node)
+        if not name or name.split(".")[0] not in roots or name.split(".")[0] in bound:
+            continue
+        parts = name.split(".")
+        best = next((".".join(parts[:i]) for i in range(len(parts), 0, -1) if ".".join(parts[:i]) in modules),
+                    parts[0])
+        if best not in out:
+            out.append(best)
+    return out

@@ -42,6 +42,33 @@ class SandboxPolicy:
     pids_limit: int = 256
     timeout_s: int = 300
     extra_env: dict[str, str] = field(default_factory=dict)
+    network_name: str = ""  # join this Docker network instead (an --internal one behind the egress proxy)
+
+
+_DOCKER_OK: set[str] = set()  # images already found usable in this process (a check costs a docker call)
+
+
+def docker_problem(image: str = DEFAULT_IMAGE) -> str | None:
+    """Why the sandbox cannot run, in words a user can act on, or None. Without this, a skill whose container never
+    starts shows up as "Connection closed", which says nothing about Docker."""
+    if image in _DOCKER_OK:
+        return None
+    try:
+        info = subprocess.run(["docker", "info", "--format", "{{.ServerVersion}}"], capture_output=True, text=True,
+                              timeout=20)
+    except FileNotFoundError:
+        return "Docker is not installed; Zyven runs skills and --docker checks in a Docker sandbox"
+    except subprocess.TimeoutExpired:
+        return "Docker did not answer within 20 s; is Docker Desktop still starting?"
+    if info.returncode != 0 or not info.stdout.strip():
+        return "Docker is not running; start Docker Desktop (or the docker service) and try again"
+    img = subprocess.run(["docker", "image", "inspect", "-f", "{{.Id}}", image], capture_output=True, text=True,
+                         timeout=20)
+    if img.returncode != 0:
+        return (f"the sandbox image {image} is not built; run `zyven setup`" if image == DEFAULT_IMAGE
+                else f"the image {image} is not available locally; pull or build it first")
+    _DOCKER_OK.add(image)
+    return None
 
 
 def _docker_path(p: Path) -> str:
@@ -54,6 +81,9 @@ def docker_args(command: list[str], mounts: dict[Path, str], policy: SandboxPoli
     mounts: host path -> container path. Paths ending in ':rw' in the container side are writable."""
     args = [
         "docker", "run", "--rm", "--name", name, *(["-i"] if interactive else []),
+        # One fixed host name: otherwise each container has a random one, which a server can read (desktop-commander
+        # writes it into a tool description, so two runs looked like a changed tool list to `zyven verify`).
+        "--hostname", "zyven-sandbox",
         "--user", "1000:1000",
         "--read-only", "--tmpfs", "/tmp:rw,size=256m",
         "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
@@ -61,7 +91,9 @@ def docker_args(command: list[str], mounts: dict[Path, str], policy: SandboxPoli
         "-e", "PYTHONDONTWRITEBYTECODE=1", "-e", "HOME=/tmp",
         "-w", workdir,
     ]
-    if not policy.network:
+    if policy.network_name:  # an internal network whose only way out is the egress proxy (sandbox/egress.py)
+        args += ["--network", policy.network_name]
+    elif not policy.network:
         args += ["--network", "none"]
     for k, v in policy.extra_env.items():
         args += ["-e", f"{k}={v}"]
@@ -72,10 +104,21 @@ def docker_args(command: list[str], mounts: dict[Path, str], policy: SandboxPoli
 
 
 def stdio_command(command: list[str], mounts: dict[Path, str], policy: SandboxPolicy | None = None,
-                  workdir: str = "/src") -> list[str]:
-    """argv for a long-lived sandboxed process that talks over stdin/stdout (an MCP stdio server)."""
+                  workdir: str = "/src", name: str | None = None) -> list[str]:
+    """argv for a long-lived sandboxed process that talks over stdin/stdout (an MCP stdio server).
+
+    Pass `name` to be able to remove the container afterwards: a server that ignores the end of its input (some Node
+    servers do) keeps running after the client goes away, and on Windows stopping the docker client does not stop it."""
     return docker_args(command, mounts, policy or SandboxPolicy(), workdir,
-                       f"zyven-skill-{uuid.uuid4().hex[:12]}", interactive=True)
+                       name or f"zyven-skill-{uuid.uuid4().hex[:12]}", interactive=True)
+
+
+def remove_container(name: str) -> None:
+    """Force-remove a sandbox container by name; quiet if it is already gone."""
+    try:
+        subprocess.run(["docker", "rm", "-f", name], capture_output=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
 
 
 def _read_capped(stream: BinaryIO, limit: int) -> bytes:
@@ -149,6 +192,7 @@ class TestReport:
     passed: bool
     seconds: float
     tail: str  # last lines of output, for reports and for the repair model
+    failed_nodes: list[str] = field(default_factory=list)  # "tests/test_x.py::TestA::test_b", from pytest's -rfE
 
 
 _RAN_RE = re.compile(r"Ran (\d+) tests? in")
@@ -181,8 +225,10 @@ def parse_pytest(result: SandboxResult) -> TestReport:
         counts["error" if kind.startswith("error") else kind] = int(n)
     ran = counts["passed"] + counts["failed"] + counts["error"]
     tail = "\n".join(out.strip().splitlines()[-40:])
+    failed = [m.group(2) for m in re.finditer(r"^(FAILED|ERROR) (\S+)", out, re.M)]
     return TestReport(ran=ran, failures=counts["failed"], errors=counts["error"], skipped=counts["skipped"],
-                      passed=result.ok and ran > 0, seconds=round(result.seconds, 2), tail=tail)
+                      passed=result.ok and ran > 0, seconds=round(result.seconds, 2), tail=tail,
+                      failed_nodes=list(dict.fromkeys(failed)))
 
 
 def run_upstream_tests(repo: Path, test_paths: list[str] | None = None,
@@ -194,9 +240,13 @@ def run_upstream_tests(repo: Path, test_paths: list[str] | None = None,
     docstrings are doctests). Default: the `tests` directory. Project `addopts` (e.g. coverage plugins that are
     not installed) are overridden; doctest option flags from the project config still apply.
     """
-    cmd = ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "-o", "addopts=",
+    cmd = ["python", "-m", "pytest", "-q", "-rfE", "-p", "no:cacheprovider", "-o", "addopts=",
            "--doctest-glob=*.doctest", "--rootdir=/src"]
-    paths = test_paths or ["tests"]
+    skip = {Path(p).as_posix() for p in ignore or []}
+    # pytest's --ignore applies only while it searches folders; a file named on the command line is always collected,
+    # and one that cannot import (it needs bs4, say) stops the whole run. So a named file that must be skipped is
+    # left out here, and the search falls back to the tests folder only when every named file was left out.
+    paths = [p for p in test_paths or [] if Path(p).as_posix() not in skip] or ["tests"]
     cmd += [f"--ignore={p}" for p in (ignore or [])]  # e.g. tests needing packages the sandbox lacks
     if any(p.endswith(".py") and not ({"tests", "test"} & set(Path(p).parts)) and not Path(p).name.startswith("test")
            for p in paths):

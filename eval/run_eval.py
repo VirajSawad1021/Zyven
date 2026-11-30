@@ -17,6 +17,7 @@ import time
 from dataclasses import asdict
 from pathlib import Path
 
+sys.stdout.reconfigure(encoding="utf-8")  # Windows consoles default to cp1252
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
@@ -200,13 +201,16 @@ def _skill_spec(name: str, script: Path):
 
 
 async def main() -> None:
+    global MAX_TOKENS
     ap = argparse.ArgumentParser()
     ap.add_argument("--skill", action="append", help="MCP server script; repeat for several skills")
     ap.add_argument("--label", default="manual")
     ap.add_argument("--limit", type=int, default=10, help="tasks per category")
     ap.add_argument("--concurrency", type=int, default=3)
     ap.add_argument("--skip-baseline", action="store_true")
-    ap.add_argument("--suite", choices=["nepali", "stdnum", "global"], default="nepali")
+    ap.add_argument("--max-tokens", type=int, default=MAX_TOKENS, help="output budget per model call, same in every condition")
+    ap.add_argument("--baseline-only", action="store_true", help="run only the model alone (no skill condition)")
+    ap.add_argument("--suite", choices=["nepali", "stdnum", "global", "packaging", "networkx", "dateutil", "pint"], default="nepali")
     ap.add_argument("--interpreter", action="store_true",
                     help="also run interpreter with and without the suite's library")
     ap.add_argument("--library", action="append",
@@ -216,6 +220,7 @@ async def main() -> None:
                     help="model seed for the first repeat; incremented for each repeat")
     ap.add_argument("--task-seed", type=int, default=None, help="override the suite's task seed")
     args = ap.parse_args()
+    MAX_TOKENS = args.max_tokens
     if args.repeat < 1:
         ap.error("--repeat must be at least 1")
     if args.library and not args.interpreter:
@@ -227,6 +232,19 @@ async def main() -> None:
         SUITE.update(system=SYSTEM_BASE + " " + tasks_global.SYSTEM_HINT, score=tasks_global.score,
                      generate=tasks_global.generate, libraries=["hijridate", "pyluach", "phonenumbers"],
                      task_seed=1447)
+    if args.suite == "networkx":
+        from eval import tasks_networkx
+        SUITE.update(system=SYSTEM_BASE + " " + tasks_networkx.SYSTEM_HINT, score=tasks_networkx.score,
+                     generate=tasks_networkx.generate, libraries=["networkx"], task_seed=2026)
+    if args.suite == "packaging":
+        from eval import tasks_packaging
+        SUITE.update(system=SYSTEM_BASE + " " + tasks_packaging.SYSTEM_HINT, score=tasks_packaging.score,
+                     generate=tasks_packaging.generate, libraries=["packaging"], task_seed=2026)
+    if args.suite in ("dateutil", "pint"):
+        import importlib
+        mod = importlib.import_module(f"eval.tasks_{args.suite}")
+        SUITE.update(system=SYSTEM_BASE + " " + mod.SYSTEM_HINT, score=mod.score, generate=mod.generate,
+                     libraries=[args.suite], task_seed={"dateutil": 2027, "pint": 2028}[args.suite])
     if args.suite == "stdnum":
         from eval import tasks_stdnum
         SUITE.update(system=SYSTEM_BASE + " " + tasks_stdnum.SYSTEM_HINT, score=tasks_stdnum.score,
@@ -265,7 +283,7 @@ async def main() -> None:
         "tasks_per_category": args.limit, "task_seed": task_seed, "seed": args.seed,
         "run_seeds": [args.seed + i - 1 if args.seed is not None else None
                       for i in range(1, args.repeat + 1)],
-        "runs": args.repeat, "conditions": [c[0] for c in conditions] + [skill_label],
+        "runs": args.repeat, "conditions": [c[0] for c in conditions] + ([] if args.baseline_only else [skill_label]),
         "max_tokens": MAX_TOKENS, "created": stamp,
     }
     metadata_path = results_dir / f"run-{stamp}.json"
@@ -281,16 +299,17 @@ async def main() -> None:
                 records += await run_condition(provider, tasks, label, toolbox, args.concurrency, out,
                                                system=system, run=run, seed=run_seed)
 
-        async with ToolBox() as tb:
-            names = []
-            for i, script in enumerate(args.skill or [str(ROOT / "toolkit/py_nepali_manual/server.py")]):
-                names += await tb.add_server(_skill_spec(f"{args.label}-{i}", Path(script)))
-            print(f"  tools: {names}")
-            for run in range(1, args.repeat + 1):
-                run_seed = args.seed + run - 1 if args.seed is not None else None
-                print(f"Condition {skill_label}: {provider.model} ({len(tasks)} tasks, run {run}/{args.repeat})")
-                records += await run_condition(provider, tasks, skill_label, tb, args.concurrency, out,
-                                               run=run, seed=run_seed)
+        if not args.baseline_only:
+            async with ToolBox() as tb:
+                names = []
+                for i, script in enumerate(args.skill or [str(ROOT / "toolkit/py_nepali_manual/server.py")]):
+                    names += await tb.add_server(_skill_spec(f"{args.label}-{i}", Path(script)))
+                print(f"  tools: {names}")
+                for run in range(1, args.repeat + 1):
+                    run_seed = args.seed + run - 1 if args.seed is not None else None
+                    print(f"Condition {skill_label}: {provider.model} ({len(tasks)} tasks, run {run}/{args.repeat})")
+                    records += await run_condition(provider, tasks, skill_label, tb, args.concurrency, out,
+                                                   run=run, seed=run_seed)
 
     path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records), encoding="utf-8")
     metadata["served_by"] = sorted({h for r in records for h in r.get("served_by", [])})
