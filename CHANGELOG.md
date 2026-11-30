@@ -185,6 +185,10 @@ build, and installs without a clone.
 - Every sandbox container gets the host name `zyven-sandbox`.
 
 ### Fixed
+- **A Claude Code compile records what it cost.** Claude Code reports its tokens and cost at the end of every call;
+  Zyven only printed them, so every Claude Code run counted 0 tokens. They now add up, and `provenance.json` records
+  `model_tokens` and, when a coding agent reported one, `cost_usd` (#107). A first `--agent claude` compile of
+  python-stdnum IBAN verified with 6/6 gates for $0.56.
 - **Antigravity on an exhausted quota now stops with that reason instead of hanging** (#107). agy retries silently,
   so a run used to wait out the 2-minute idle timeout (Control center) or the whole time limit again on every retry
   (compile role). Each run now writes agy's log (`--log-file`) to a temp file outside the task folder. Zyven reads it

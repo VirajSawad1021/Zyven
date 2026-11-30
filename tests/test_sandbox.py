@@ -203,7 +203,7 @@ def test_a_misused_constructor_is_sent_back_and_fixed_without_a_model(tmp_path, 
 def test_a_compile_recovers_from_a_misused_constructor(tmp_path):
     """The whole pipeline with scripted roles (no model): the Tester's first answer misuses the constructor, the
     compile runs it in the sandbox before any gate, re-asks once, and the skill is verified on the second answer."""
-    from types import SimpleNamespace
+    from zyven.ai.provider import ProviderStats
 
     from zyven.ai.schemas import (AdapterCode, CapabilitySpec, DiffCase, DiffTests, ReturnField, ToolImpl, ToolParam,
                                   ToolSpec)
@@ -239,7 +239,7 @@ def test_a_compile_recovers_from_a_misused_constructor(tmp_path):
 
     class Scripted:
         label = "scripted@test"
-        stats = SimpleNamespace(calls=0)
+        stats = ProviderStats()  # the real stats type: the compile record reads its token and cost fields too
 
         def generate_structured(self, messages, schema, **kw):
             self.stats.calls += 1
