@@ -1,0 +1,82 @@
+[
+  {
+    "id": "boolean-py-01",
+    "question": "Create a boolean-py BooleanAlgebra with `allowed_in_token` set to `('-',)` and parse the expression `north-star or south`. Give the resulting expression's printed form.",
+    "function": "boolean.BooleanAlgebra.parse",
+    "code": "import boolean\na = boolean.BooleanAlgebra(allowed_in_token=('-',))\nresult = str(a.parse('north-star or south'))",
+    "expected": "north-star|south",
+    "normalisation": "exact"
+  },
+  {
+    "id": "boolean-py-02",
+    "question": "Using boolean-py's BooleanAlgebra.parse with `simplify=True`, parse `x and (x or y)`. Give the resulting expression's printed form.",
+    "function": "boolean.BooleanAlgebra.parse",
+    "code": "import boolean\na = boolean.BooleanAlgebra()\nresult = str(a.parse('x and (x or y)', simplify=True))",
+    "expected": "x",
+    "normalisation": "exact"
+  },
+  {
+    "id": "boolean-py-03",
+    "question": "In boolean-py, simplify the parsed expression `(p and q) or (p and not q)`. Give the simplified expression's printed form.",
+    "function": "boolean.Expression.simplify",
+    "code": "import boolean\na = boolean.BooleanAlgebra()\nresult = str(a.parse('(p and q) or (p and not q)').simplify())",
+    "expected": "p",
+    "normalisation": "exact"
+  },
+  {
+    "id": "boolean-py-04",
+    "question": "In boolean-py, convert the expression `a or (b and c)` to disjunctive normal form using BooleanAlgebra.dnf. Give the resulting expression's printed form.",
+    "function": "boolean.BooleanAlgebra.dnf",
+    "code": "import boolean\na = boolean.BooleanAlgebra()\nresult = str(a.dnf(a.parse('a or (b and c)'))) ",
+    "expected": "a|(b&c)",
+    "normalisation": "exact"
+  },
+  {
+    "id": "boolean-py-05",
+    "question": "In boolean-py, convert `a or (b and c)` to conjunctive normal form using BooleanAlgebra.cnf. Give the resulting expression's printed form.",
+    "function": "boolean.BooleanAlgebra.cnf",
+    "code": "import boolean\na = boolean.BooleanAlgebra()\nresult = str(a.cnf(a.parse('a or (b and c)'))) ",
+    "expected": "(a|b)&(a|c)",
+    "normalisation": "exact"
+  },
+  {
+    "id": "boolean-py-06",
+    "question": "In boolean-py, literalize the parsed expression `not (a or not b)`. Give the resulting expression's printed form.",
+    "function": "boolean.Expression.literalize",
+    "code": "import boolean\na = boolean.BooleanAlgebra()\nresult = str(a.parse('not (a or not b)').literalize())",
+    "expected": "~a&b",
+    "normalisation": "exact"
+  },
+  {
+    "id": "boolean-py-07",
+    "question": "In boolean-py, substitute the subexpression `b and c` with `d` in the parsed expression `a or (b and c)`. Give the resulting expression's printed form.",
+    "function": "boolean.Expression.subs",
+    "code": "import boolean\na = boolean.BooleanAlgebra()\nexpr = a.parse('a or (b and c)')\nresult = str(expr.subs({a.parse('b and c'): a.parse('d')}))",
+    "expected": "a|d",
+    "normalisation": "exact"
+  },
+  {
+    "id": "boolean-py-08",
+    "question": "In boolean-py, parse this explicit token iterable as a boolean expression: a symbol token `red` at position 0, an OR token `or` at position 4, and a symbol token `blue` at position 7. Give the resulting expression's printed form.",
+    "function": "boolean.BooleanAlgebra.tokenize",
+    "code": "import boolean\na = boolean.BooleanAlgebra()\ntokens = [(boolean.TOKEN_SYMBOL, 'red', 0), (boolean.TOKEN_OR, 'or', 4), (boolean.TOKEN_SYMBOL, 'blue', 7)]\nresult = str(a.parse(tokens))",
+    "expected": "red|blue",
+    "normalisation": "exact"
+  },
+  {
+    "id": "boolean-py-09",
+    "question": "In boolean-py, parse the expression `a and b and c` and return the number of its immediate arguments (the length of its `args` tuple). Answer with the number only.",
+    "function": "boolean.Expression.args",
+    "code": "import boolean\na = boolean.BooleanAlgebra()\nresult = len(a.parse('a and b and c').args)",
+    "expected": "3",
+    "normalisation": "exact"
+  },
+  {
+    "id": "boolean-py-10",
+    "question": "In boolean-py, create three symbols named `zeta`, `alpha`, and `mu`, combine them with OR, simplify the expression, and give its printed form.",
+    "function": "boolean.BooleanAlgebra.symbols",
+    "code": "import boolean\na = boolean.BooleanAlgebra()\nzeta, alpha, mu = a.symbols('zeta', 'alpha', 'mu')\nresult = str((zeta | alpha | mu).simplify())",
+    "expected": "alpha|mu|zeta",
+    "normalisation": "exact"
+  }
+]

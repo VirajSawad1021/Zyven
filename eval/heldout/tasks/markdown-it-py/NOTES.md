@@ -1,0 +1,1 @@
+Covered MarkdownIt.render/renderInline, parse/parseInline, normalizeLink, validateLink, enable, and disable. Optional non-default settings exercised include `breaks=True`, `xhtmlOut=True`, enabling the table rule, and disabling emphasis. No tasks were dropped; all selected examples are deterministic.

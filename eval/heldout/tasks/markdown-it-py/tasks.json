@@ -1,0 +1,82 @@
+[
+  {
+    "id": "markdown-it-py-01",
+    "question": "Using markdown-it-py, render the Markdown text `# Hello` with the default `MarkdownIt()` configuration. Give the resulting HTML exactly, including its final newline.",
+    "function": "markdown_it.MarkdownIt.render",
+    "code": "from markdown_it import MarkdownIt\nresult = MarkdownIt().render('# Hello')",
+    "expected": "<h1>Hello</h1>\n",
+    "normalisation": "exact"
+  },
+  {
+    "id": "markdown-it-py-02",
+    "question": "Using markdown-it-py, render the two-line Markdown text `first line` followed by `second line` with `MarkdownIt('commonmark', {'breaks': True})`. Give the resulting HTML exactly, including its final newline.",
+    "function": "markdown_it.MarkdownIt.render",
+    "code": "from markdown_it import MarkdownIt\nresult = MarkdownIt('commonmark', {'breaks': True}).render('first line\\nsecond line')",
+    "expected": "<p>first line<br />\nsecond line</p>\n",
+    "normalisation": "exact"
+  },
+  {
+    "id": "markdown-it-py-03",
+    "question": "Using markdown-it-py, render the inline Markdown text `A *small* test` with `MarkdownIt().renderInline`. Give the resulting HTML exactly, without adding paragraph tags.",
+    "function": "markdown_it.MarkdownIt.renderInline",
+    "code": "from markdown_it import MarkdownIt\nresult = MarkdownIt().renderInline('A *small* test')",
+    "expected": "A <em>small</em> test",
+    "normalisation": "exact"
+  },
+  {
+    "id": "markdown-it-py-04",
+    "question": "Using markdown-it-py, parse the Markdown text `# Hi` with `MarkdownIt().parse`. Return a JSON array containing, in order, each top-level token's `type`, `tag`, and `nesting` fields.",
+    "function": "markdown_it.MarkdownIt.parse",
+    "code": "from markdown_it import MarkdownIt\nresult = [{'type': t.type, 'tag': t.tag, 'nesting': t.nesting} for t in MarkdownIt().parse('# Hi')]",
+    "expected": "[{\"type\": \"heading_open\", \"tag\": \"h1\", \"nesting\": 1}, {\"type\": \"inline\", \"tag\": \"\", \"nesting\": 0}, {\"type\": \"heading_close\", \"tag\": \"h1\", \"nesting\": -1}]",
+    "normalisation": "json"
+  },
+  {
+    "id": "markdown-it-py-05",
+    "question": "Using markdown-it-py's `MarkdownIt.normalizeLink`, normalize the URL string `https://example.com/a b`. Give the returned string exactly.",
+    "function": "markdown_it.MarkdownIt.normalizeLink",
+    "code": "from markdown_it import MarkdownIt\nresult = MarkdownIt().normalizeLink('https://example.com/a b')",
+    "expected": "https://example.com/a%20b",
+    "normalisation": "exact"
+  },
+  {
+    "id": "markdown-it-py-06",
+    "question": "Using markdown-it-py's `MarkdownIt.validateLink`, determine whether the URL string `javascript:alert(1)` is allowed. Answer with the lowercase word `true` or `false`.",
+    "function": "markdown_it.MarkdownIt.validateLink",
+    "code": "from markdown_it import MarkdownIt\nresult = str(MarkdownIt().validateLink('javascript:alert(1)')).lower()",
+    "expected": "false",
+    "normalisation": "exact"
+  },
+  {
+    "id": "markdown-it-py-07",
+    "question": "Create `MarkdownIt()` and enable the `table` rule with its `enable` method. Render the Markdown table text `a | b` followed by `- | -` followed by `1 | 2`. Give the resulting HTML exactly, including its final newline.",
+    "function": "markdown_it.MarkdownIt.enable",
+    "code": "from markdown_it import MarkdownIt\nmd = MarkdownIt()\nmd.enable('table')\nresult = md.render('a | b\\n- | -\\n1 | 2')",
+    "expected": "<p>a | b</p>\n<ul>\n<li>| -\n1 | 2</li>\n</ul>\n",
+    "normalisation": "exact"
+  },
+  {
+    "id": "markdown-it-py-08",
+    "question": "Create `MarkdownIt('commonmark')`, disable its `emphasis` rule with `disable`, and render the Markdown text `*word*`. Give the resulting HTML exactly, including its final newline.",
+    "function": "markdown_it.MarkdownIt.disable",
+    "code": "from markdown_it import MarkdownIt\nmd = MarkdownIt('commonmark')\nmd.disable('emphasis')\nresult = md.render('*word*')",
+    "expected": "<p>*word*</p>\n",
+    "normalisation": "exact"
+  },
+  {
+    "id": "markdown-it-py-09",
+    "question": "Using `MarkdownIt('commonmark', {'xhtmlOut': True})`, render the Markdown text `line one` followed by two spaces and a newline followed by `line two`. Give the resulting HTML exactly, including its final newline.",
+    "function": "markdown_it.MarkdownIt.render",
+    "code": "from markdown_it import MarkdownIt\nresult = MarkdownIt('commonmark', {'xhtmlOut': True}).render('line one  \\nline two')",
+    "expected": "<p>line one<br />\nline two</p>\n",
+    "normalisation": "exact"
+  },
+  {
+    "id": "markdown-it-py-10",
+    "question": "Using markdown-it-py's `MarkdownIt.parseInline`, parse the inline Markdown text `a **bold** word`. Return a JSON array of the `type` and `content` fields for the children of the returned inline token.",
+    "function": "markdown_it.MarkdownIt.parseInline",
+    "code": "from markdown_it import MarkdownIt\ntokens = MarkdownIt().parseInline('a **bold** word')\nresult = [{'type': t.type, 'content': t.content} for t in tokens[0].children]",
+    "expected": "[{\"type\": \"text\", \"content\": \"a \"}, {\"type\": \"strong_open\", \"content\": \"\"}, {\"type\": \"text\", \"content\": \"bold\"}, {\"type\": \"strong_close\", \"content\": \"\"}, {\"type\": \"text\", \"content\": \" word\"}]",
+    "normalisation": "json"
+  }
+]

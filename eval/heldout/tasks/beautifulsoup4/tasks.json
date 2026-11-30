@@ -1,0 +1,82 @@
+[
+  {
+    "id": "beautifulsoup4-01",
+    "question": "Using Beautiful Soup 4.15.0 with the html.parser parser, parse the HTML `<p>Some<b>bad<i>HTML`. Give the parsed document as compact HTML.",
+    "function": "bs4.BeautifulSoup",
+    "code": "from bs4 import BeautifulSoup\nsoup = BeautifulSoup('<p>Some<b>bad<i>HTML', 'html.parser')\nresult = soup.encode(formatter='minimal').decode('utf-8')",
+    "expected": "<p>Some<b>bad<i>HTML</i></b></p>",
+    "normalisation": "exact"
+  },
+  {
+    "id": "beautifulsoup4-02",
+    "question": "In Beautiful Soup 4.15.0, parse `<main><p class=\"a\">One</p><p class=\"b\">Two</p><div><p class=\"a\">Three</p></div></main>` with html.parser. Use `select('main > p.a')` and return the matching elements' text joined with commas.",
+    "function": "bs4.Tag.select",
+    "code": "from bs4 import BeautifulSoup\nsoup = BeautifulSoup('<main><p class=\"a\">One</p><p class=\"b\">Two</p><div><p class=\"a\">Three</p></div></main>', 'html.parser')\nresult = ','.join(tag.get_text() for tag in soup.select('main > p.a'))",
+    "expected": "One",
+    "normalisation": "exact"
+  },
+  {
+    "id": "beautifulsoup4-03",
+    "question": "In Beautiful Soup 4.15.0, parse `<ul><li>A<span>a</span></li><li>B<span>b</span></li></ul>` with html.parser. Call `find_all('li', recursive=False)` on the ul element and give the number of results only.",
+    "function": "bs4.Tag.find_all",
+    "code": "from bs4 import BeautifulSoup\nsoup = BeautifulSoup('<ul><li>A<span>a</span></li><li>B<span>b</span></li></ul>', 'html.parser')\nresult = len(soup.ul.find_all('li', recursive=False))",
+    "expected": "2",
+    "normalisation": "strip"
+  },
+  {
+    "id": "beautifulsoup4-04",
+    "question": "In Beautiful Soup 4.15.0, parse `<p> red <b>blue</b> green </p>` with html.parser. Call `get_text(separator='|', strip=True)` on the p element. Give the resulting text.",
+    "function": "bs4.Tag.get_text",
+    "code": "from bs4 import BeautifulSoup\nsoup = BeautifulSoup('<p> red <b>blue</b> green </p>', 'html.parser')\nresult = soup.p.get_text(separator='|', strip=True)",
+    "expected": "red|blue|green",
+    "normalisation": "exact"
+  },
+  {
+    "id": "beautifulsoup4-05",
+    "question": "In Beautiful Soup 4.15.0, parse `<p id=\"x\" class=\"alpha beta\">Hello</p>` with html.parser. Give the p element's class attribute as a JSON array.",
+    "function": "bs4.Tag.__getitem__",
+    "code": "from bs4 import BeautifulSoup\nsoup = BeautifulSoup('<p id=\"x\" class=\"alpha beta\">Hello</p>', 'html.parser')\nresult = soup.p['class']",
+    "expected": "[\"alpha\", \"beta\"]",
+    "normalisation": "json"
+  },
+  {
+    "id": "beautifulsoup4-06",
+    "question": "In Beautiful Soup 4.15.0, parse `<p>Some<b>bad<i>HTML</i></b></p>` with html.parser. Find the string equal to `bad` and return its Python type name.",
+    "function": "bs4.BeautifulSoup.find",
+    "code": "from bs4 import BeautifulSoup\nsoup = BeautifulSoup('<p>Some<b>bad<i>HTML</i></b></p>', 'html.parser')\nresult = type(soup.find(string='bad')).__name__",
+    "expected": "NavigableString",
+    "normalisation": "exact"
+  },
+  {
+    "id": "beautifulsoup4-07",
+    "question": "In Beautiful Soup 4.15.0, parse `<p><b>bold</b><i>italic</i></p>` with html.parser. Use `prettify()` on the p element and give the exact output, preserving line breaks and indentation.",
+    "function": "bs4.Tag.prettify",
+    "code": "from bs4 import BeautifulSoup\nsoup = BeautifulSoup('<p><b>bold</b><i>italic</i></p>', 'html.parser')\nresult = soup.p.prettify()",
+    "expected": "<p>\n <b>\n  bold\n </b>\n <i>\n  italic\n </i>\n</p>\n",
+    "normalisation": "exact"
+  },
+  {
+    "id": "beautifulsoup4-08",
+    "question": "In Beautiful Soup 4.15.0, parse `<div><p>Keep</p><p>Remove</p></div>` with html.parser. Extract the second p from the tree, then give the remaining div as HTML.",
+    "function": "bs4.PageElement.extract",
+    "code": "from bs4 import BeautifulSoup\nsoup = BeautifulSoup('<div><p>Keep</p><p>Remove</p></div>', 'html.parser')\nsoup.find_all('p')[1].extract()\nresult = str(soup.div)",
+    "expected": "<div><p>Keep</p></div>",
+    "normalisation": "exact"
+  },
+  {
+    "id": "beautifulsoup4-09",
+    "question": "In Beautiful Soup 4.15.0, parse `<div><p>A</p><span>B</span><p>C</p></div>` with html.parser. Search the div with `find_all('p', limit=1)` and give the first result's text.",
+    "function": "bs4.Tag.find_all",
+    "code": "from bs4 import BeautifulSoup\nsoup = BeautifulSoup('<div><p>A</p><span>B</span><p>C</p></div>', 'html.parser')\nresult = soup.div.find_all('p', limit=1)[0].get_text()",
+    "expected": "A",
+    "normalisation": "strip"
+  },
+  {
+    "id": "beautifulsoup4-10",
+    "question": "In Beautiful Soup 4.15.0, parse `<p>A &amp; B</p>` with html.parser. Give the p element's text with `get_text()`.",
+    "function": "bs4.Tag.get_text",
+    "code": "from bs4 import BeautifulSoup\nsoup = BeautifulSoup('<p>A &amp; B</p>', 'html.parser')\nresult = soup.p.get_text()",
+    "expected": "A & B",
+    "normalisation": "exact"
+  }
+]

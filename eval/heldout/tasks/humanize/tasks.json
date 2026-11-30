@@ -1,0 +1,82 @@
+[
+  {
+    "id": "humanize-01",
+    "question": "Using humanize 4.17.0, format the number 1234.5454545 with humanize.intcomma and ndigits set to 2. Give the resulting string.",
+    "function": "humanize.intcomma",
+    "code": "import humanize\nresult = humanize.intcomma(1234.5454545, ndigits=2)",
+    "expected": "1,234.55",
+    "normalisation": "exact"
+  },
+  {
+    "id": "humanize-02",
+    "question": "Using humanize 4.17.0, convert 1234000 to a friendly number string with humanize.intword, using the format string \"%0.3f\". Give the resulting string.",
+    "function": "humanize.intword",
+    "code": "import humanize\nresult = humanize.intword(1234000, format=\"%0.3f\")",
+    "expected": "1.234 million",
+    "normalisation": "exact"
+  },
+  {
+    "id": "humanize-03",
+    "question": "Using humanize 4.17.0, what string does humanize.apnumber return for the number 7? Give the string only.",
+    "function": "humanize.apnumber",
+    "code": "import humanize\nresult = humanize.apnumber(7)",
+    "expected": "seven",
+    "normalisation": "exact"
+  },
+  {
+    "id": "humanize-04",
+    "question": "Using humanize 4.17.0, convert 1.5 to a human-readable fraction with humanize.fractional. Give the resulting string.",
+    "function": "humanize.fractional",
+    "code": "import humanize\nresult = humanize.fractional(1.5)",
+    "expected": "1 1/2",
+    "normalisation": "exact"
+  },
+  {
+    "id": "humanize-05",
+    "question": "Using humanize 4.17.0, format the number 500 in scientific notation with humanize.scientific and precision set to 1. Give the resulting string.",
+    "function": "humanize.scientific",
+    "code": "import humanize\nresult = humanize.scientific(500, precision=1)",
+    "expected": "5.0 x 10²",
+    "normalisation": "exact"
+  },
+  {
+    "id": "humanize-06",
+    "question": "Using humanize 4.17.0, clamp 0.999 to a maximum of 0.99 with humanize.clamp, format it as a percentage with \"{:.0%}\", and use the upper-limit token \"over \". Give the resulting string.",
+    "function": "humanize.clamp",
+    "code": "import humanize\nresult = humanize.clamp(0.999, format=\"{:.0%}\", ceil=0.99, ceil_token=\"over \")",
+    "expected": "over 99%",
+    "normalisation": "exact"
+  },
+  {
+    "id": "humanize-07",
+    "question": "Using humanize 4.17.0, format 1,000,000 bytes with humanize.naturalsize in binary mode. Give the resulting string.",
+    "function": "humanize.naturalsize",
+    "code": "import humanize\nresult = humanize.naturalsize(1000000, binary=True)",
+    "expected": "976.6 KiB",
+    "normalisation": "exact"
+  },
+  {
+    "id": "humanize-08",
+    "question": "Using humanize 4.17.0, express a timedelta of 4 milliseconds with humanize.naturaldelta and minimum_unit set to \"milliseconds\". Give the resulting string.",
+    "function": "humanize.naturaldelta",
+    "code": "import datetime as dt\nimport humanize\nresult = humanize.naturaldelta(dt.timedelta(milliseconds=4), minimum_unit=\"milliseconds\")",
+    "expected": "4 milliseconds",
+    "normalisation": "exact"
+  },
+  {
+    "id": "humanize-09",
+    "question": "Using humanize 4.17.0, format a timedelta of 90 seconds and 100 microseconds with humanize.precisedelta while suppressing the seconds, milliseconds, and microseconds units. Give the resulting string.",
+    "function": "humanize.precisedelta",
+    "code": "import datetime as dt\nimport humanize\nresult = humanize.precisedelta(dt.timedelta(seconds=90, microseconds=100), suppress=[\"seconds\", \"milliseconds\", \"microseconds\"])",
+    "expected": "1.50 minutes",
+    "normalisation": "exact"
+  },
+  {
+    "id": "humanize-10",
+    "question": "Using humanize 4.17.0, turn the three-item list [\"red\", \"green\", \"blue\"] into a natural-language list with humanize.natural_list. Give the resulting string.",
+    "function": "humanize.natural_list",
+    "code": "import humanize\nresult = humanize.natural_list([\"red\", \"green\", \"blue\"])",
+    "expected": "red, green and blue",
+    "normalisation": "exact"
+  }
+]

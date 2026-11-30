@@ -6,6 +6,10 @@ The first release after Frogtoberfest 2026. Zyven now works with any model or co
 build, and installs without a clone.
 
 ### Added
+- **Held-out study: the tasks, written before any compile.** `eval/heldout/tasks/` holds 10 tasks for each of the 20
+  study libraries (200 in all), written by Codex run headless in an empty folder from each library's public docs only,
+  every answer computed by the library at a pinned version (`versions.json`) and recomputed with
+  `eval/heldout/check_tasks.py`. `SHA256SUMS` fixes the files before the first compile (PROTOCOL.md, section 4).
 - **sympy calculus and equation solving verify.** `skills/symbolic_calculus` (differentiate, integrate; 528 upstream
   tests, differential 18/18 plus generated) and `skills/equation_solving` (one equation or a system; 335 upstream tests,
   differential 15/15 plus generated), compiled through OpenCode by Reflection Beam 1.0 (501B, open weights) with

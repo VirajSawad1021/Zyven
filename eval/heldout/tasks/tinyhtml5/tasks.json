@@ -1,0 +1,82 @@
+[
+  {
+    "id": "tinyhtml5-01",
+    "question": "Using tinyhtml5.parse, parse the HTML string `<p>Hello</p>`. What is the parsed tree serialized as XML text with ElementTree's `tostring(..., encoding='unicode')`? Give the resulting string exactly.",
+    "function": "tinyhtml5.parse",
+    "code": "import tinyhtml5\nimport xml.etree.ElementTree as ET\nresult = ET.tostring(tinyhtml5.parse('<p>Hello</p>'), encoding='unicode')",
+    "expected": "<html:html xmlns:html=\"http://www.w3.org/1999/xhtml\"><html:head /><html:body><html:p>Hello</html:p></html:body></html:html>",
+    "normalisation": "exact"
+  },
+  {
+    "id": "tinyhtml5-02",
+    "question": "Using tinyhtml5.parse with `namespace_html_elements=False`, parse `<p>Hello</p>` and serialize the tree with ElementTree's `tostring(..., encoding='unicode')`. Give the resulting string exactly.",
+    "function": "tinyhtml5.parse",
+    "code": "import tinyhtml5\nimport xml.etree.ElementTree as ET\nresult = ET.tostring(tinyhtml5.parse('<p>Hello</p>', namespace_html_elements=False), encoding='unicode')",
+    "expected": "<html><head /><body><p>Hello</p></body></html>",
+    "normalisation": "exact"
+  },
+  {
+    "id": "tinyhtml5-03",
+    "question": "Using tinyhtml5.parse, parse `<p>A &amp; B</p>` and return the text content of the first `p` element (the tag is in the HTML namespace). What is the text? Answer with the text only.",
+    "function": "tinyhtml5.parse",
+    "code": "import tinyhtml5\nresult = tinyhtml5.parse('<p>A &amp; B</p>').find('.//{http://www.w3.org/1999/xhtml}p').text",
+    "expected": "A & B",
+    "normalisation": "exact"
+  },
+  {
+    "id": "tinyhtml5-04",
+    "question": "The bytes input is exactly `b'<p>caf\\xe9</p>'`. Parse it with tinyhtml5.parse and `override_encoding='windows-1252'`. What is the text content of the first HTML-namespace `p` element? Answer with the text only.",
+    "function": "tinyhtml5.parse",
+    "code": "import tinyhtml5\nresult = tinyhtml5.parse(b'<p>caf\\xe9</p>', override_encoding='windows-1252').find('.//{http://www.w3.org/1999/xhtml}p').text",
+    "expected": "café",
+    "normalisation": "exact"
+  },
+  {
+    "id": "tinyhtml5-05",
+    "question": "The bytes input is exactly `b'<p>caf\\xc3\\xa9</p>'`. Parse it with tinyhtml5.parse and `default_encoding='utf-8'`. What is the text content of the first HTML-namespace `p` element? Answer with the text only.",
+    "function": "tinyhtml5.parse",
+    "code": "import tinyhtml5\nresult = tinyhtml5.parse(b'<p>caf\\xc3\\xa9</p>', default_encoding='utf-8').find('.//{http://www.w3.org/1999/xhtml}p').text",
+    "expected": "café",
+    "normalisation": "exact"
+  },
+  {
+    "id": "tinyhtml5-06",
+    "question": "Using tinyhtml5.parse, parse `<ul><li>one<li>two</ul>`. How many `li` elements are under the HTML-namespace `ul` element? Answer with the number only.",
+    "function": "tinyhtml5.parse",
+    "code": "import tinyhtml5\nresult = len(tinyhtml5.parse('<ul><li>one<li>two</ul>').find('.//{http://www.w3.org/1999/xhtml}ul').findall('{http://www.w3.org/1999/xhtml}li'))",
+    "expected": "2",
+    "normalisation": "exact"
+  },
+  {
+    "id": "tinyhtml5-07",
+    "question": "Using tinyhtml5.parse, parse `<table><tr><td>x</table>`. What is the text content of the first HTML-namespace `td` element? Answer with the text only.",
+    "function": "tinyhtml5.parse",
+    "code": "import tinyhtml5\nresult = tinyhtml5.parse('<table><tr><td>x</table>').find('.//{http://www.w3.org/1999/xhtml}td').text",
+    "expected": "x",
+    "normalisation": "exact"
+  },
+  {
+    "id": "tinyhtml5-08",
+    "question": "Using tinyhtml5.parse, parse `<p>one<div>two</div>three</p>`. How many HTML-namespace `p` elements are in the resulting tree? Answer with the number only.",
+    "function": "tinyhtml5.parse",
+    "code": "import tinyhtml5\nresult = len(tinyhtml5.parse('<p>one<div>two</div>three</p>').findall('.//{http://www.w3.org/1999/xhtml}p'))",
+    "expected": "2",
+    "normalisation": "exact"
+  },
+  {
+    "id": "tinyhtml5-09",
+    "question": "Using tinyhtml5.parse with `namespace_html_elements=False`, parse `<html><body><input disabled value='x'></body></html>`. Serialize the resulting tree with ElementTree's `tostring(..., encoding='unicode')`. Give the resulting string exactly.",
+    "function": "tinyhtml5.parse",
+    "code": "import tinyhtml5\nimport xml.etree.ElementTree as ET\nresult = ET.tostring(tinyhtml5.parse(\"<html><body><input disabled value='x'></body></html>\", namespace_html_elements=False), encoding='unicode')",
+    "expected": "<html><head /><body><input disabled=\"\" value=\"x\" /></body></html>",
+    "normalisation": "exact"
+  },
+  {
+    "id": "tinyhtml5-10",
+    "question": "Using tinyhtml5.parse, parse `<title>A &amp; B</title><p>x<br>y</p>`. Give a JSON array containing the text of the HTML-namespace `title` element followed by the text of the HTML-namespace `p` element, preserving the strings exactly.",
+    "function": "tinyhtml5.parse",
+    "code": "import tinyhtml5\nroot = tinyhtml5.parse('<title>A &amp; B</title><p>x<br>y</p>')\nns = '{http://www.w3.org/1999/xhtml}'\nresult = [root.find('.//' + ns + 'title').text, root.find('.//' + ns + 'p').text]",
+    "expected": "[\"A & B\", \"x\"]",
+    "normalisation": "json"
+  }
+]

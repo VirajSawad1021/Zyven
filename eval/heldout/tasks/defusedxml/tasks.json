@@ -1,0 +1,82 @@
+[
+  {
+    "id": "defusedxml-01",
+    "question": "Using defusedxml.ElementTree.fromstring, parse the XML text `<catalog><item>pear</item></catalog>`. What is the text of the `item` element? Answer with the text only.",
+    "function": "defusedxml.ElementTree.fromstring",
+    "code": "import defusedxml.ElementTree as ET\nroot = ET.fromstring('<catalog><item>pear</item></catalog>')\nresult = root.find('item').text",
+    "expected": "pear",
+    "normalisation": "exact"
+  },
+  {
+    "id": "defusedxml-02",
+    "question": "Using defusedxml.ElementTree.tostring, serialize the element `<item>pear</item>` created with ElementTree. Give the resulting XML string.",
+    "function": "defusedxml.ElementTree.tostring",
+    "code": "import xml.etree.ElementTree as StdET\nimport defusedxml.ElementTree as ET\nnode = StdET.Element('item')\nnode.text = 'pear'\nresult = ET.tostring(node, encoding='unicode')",
+    "expected": "<item>pear</item>",
+    "normalisation": "exact"
+  },
+  {
+    "id": "defusedxml-03",
+    "question": "Using defusedxml.ElementTree.iterparse, parse the XML text `<root><a>1</a><b>2</b></root>` from an in-memory string stream. In document order, what are the tag names of the elements yielded by the `end` events? Answer as a comma-separated list.",
+    "function": "defusedxml.ElementTree.iterparse",
+    "code": "from io import StringIO\nimport defusedxml.ElementTree as ET\ntags = [element.tag for event, element in ET.iterparse(StringIO('<root><a>1</a><b>2</b></root>'), events=('end',))]\nresult = ','.join(tags)",
+    "expected": "a,b,root",
+    "normalisation": "exact"
+  },
+  {
+    "id": "defusedxml-04",
+    "question": "Using defusedxml.ElementTree.fromstring with `forbid_dtd=True`, parse `<!DOCTYPE root><root>ok</root>`. Catch the exception and return its class name. What class name is raised? Answer with the name only.",
+    "function": "defusedxml.ElementTree.fromstring",
+    "code": "import defusedxml.ElementTree as ET\ntry:\n    ET.fromstring('<!DOCTYPE root><root>ok</root>', forbid_dtd=True)\nexcept Exception as exc:\n    result = type(exc).__name__",
+    "expected": "DTDForbidden",
+    "normalisation": "exact"
+  },
+  {
+    "id": "defusedxml-05",
+    "question": "Using defusedxml.ElementTree.fromstring with `forbid_entities=False`, parse `<!DOCTYPE root [<!ENTITY word \"hello\">]><root>&word; world</root>`. What is the root element's text? Answer with the text only.",
+    "function": "defusedxml.ElementTree.fromstring",
+    "code": "import defusedxml.ElementTree as ET\nroot = ET.fromstring('<!DOCTYPE root [<!ENTITY word \"hello\">]><root>&word; world</root>', forbid_entities=False)\nresult = root.text",
+    "expected": "hello world",
+    "normalisation": "exact"
+  },
+  {
+    "id": "defusedxml-06",
+    "question": "Using defusedxml.sax.parseString, parse `<root><child>blue</child></root>` and collect each element's start tag name in order with a SAX ContentHandler. What names are collected? Answer as a comma-separated list.",
+    "function": "defusedxml.sax.parseString",
+    "code": "import xml.sax\nfrom defusedxml.sax import parseString\nclass H(xml.sax.ContentHandler):\n    def __init__(self): self.names = []\n    def startElement(self, name, attrs): self.names.append(name)\nh = H()\nparseString(b'<root><child>blue</child></root>', h)\nresult = ','.join(h.names)",
+    "expected": "root,child",
+    "normalisation": "exact"
+  },
+  {
+    "id": "defusedxml-07",
+    "question": "Using defusedxml.minidom.parseString, parse `<root><child>blue</child></root>`. What is the `tagName` of the first child element of the document element? Answer with the tag name only.",
+    "function": "defusedxml.minidom.parseString",
+    "code": "from defusedxml.minidom import parseString\ndoc = parseString('<root><child>blue</child></root>')\nresult = doc.documentElement.firstChild.tagName",
+    "expected": "child",
+    "normalisation": "exact"
+  },
+  {
+    "id": "defusedxml-08",
+    "question": "Using defusedxml.pulldom.parseString, parse `<root><child>blue</child></root>` and list the event names returned by `getEvent()` in order. Answer as a comma-separated list.",
+    "function": "defusedxml.pulldom.parseString",
+    "code": "from defusedxml.pulldom import parseString\nevents = [name for name, node in parseString('<root><child>blue</child></root>')]\nresult = ','.join(events)",
+    "expected": "START_DOCUMENT,START_ELEMENT,START_ELEMENT,CHARACTERS,END_ELEMENT,END_ELEMENT",
+    "normalisation": "exact"
+  },
+  {
+    "id": "defusedxml-09",
+    "question": "Using defusedxml.expatreader.create_parser, create a parser and report its concrete class name. Answer with the class name only.",
+    "function": "defusedxml.expatreader.create_parser",
+    "code": "from defusedxml.expatreader import create_parser\nparser = create_parser()\nresult = type(parser).__name__",
+    "expected": "DefusedExpatParser",
+    "normalisation": "exact"
+  },
+  {
+    "id": "defusedxml-10",
+    "question": "Using defusedxml.expatbuilder.parseString with `forbid_entities=False` and `forbid_external=False`, parse `<!DOCTYPE root [<!ENTITY ext SYSTEM \"file:///not-read\">]><root>&ext;</root>`. What is the document element's text, treating missing text as the empty string? Answer with the text only.",
+    "function": "defusedxml.expatbuilder.parseString",
+    "code": "from defusedxml.expatbuilder import parseString\ndoc = parseString('<!DOCTYPE root [<!ENTITY ext SYSTEM \"file:///not-read\">]><root>&ext;</root>', forbid_entities=False, forbid_external=False)\ntext = doc.documentElement.firstChild\nresult = text.data if text is not None else ''",
+    "expected": "",
+    "normalisation": "exact"
+  }
+]

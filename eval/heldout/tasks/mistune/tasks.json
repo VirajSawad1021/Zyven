@@ -1,0 +1,82 @@
+[
+  {
+    "id": "mistune-01",
+    "question": "Using mistune.create_markdown with its default settings, what HTML is produced from the Markdown text **Hello**? Give the resulting HTML exactly.",
+    "function": "mistune.create_markdown",
+    "code": "import mistune\nresult = mistune.create_markdown()('**Hello**')",
+    "expected": "<p><strong>Hello</strong></p>\n",
+    "normalisation": "exact"
+  },
+  {
+    "id": "mistune-02",
+    "question": "Using mistune.create_markdown with escape=False, what HTML is produced from the input <b>Hi</b>? Give the resulting HTML exactly.",
+    "function": "mistune.create_markdown(escape=False)",
+    "code": "import mistune\nresult = mistune.create_markdown(escape=False)('<b>Hi</b>')",
+    "expected": "<p><b>Hi</b></p>\n",
+    "normalisation": "exact"
+  },
+  {
+    "id": "mistune-03",
+    "question": "Using mistune.create_markdown with hard_wrap=True, what HTML is produced from the two-line Markdown text first line\nsecond line? Give the resulting HTML exactly.",
+    "function": "mistune.create_markdown(hard_wrap=True)",
+    "code": "import mistune\nresult = mistune.create_markdown(hard_wrap=True)('first line\\nsecond line')",
+    "expected": "<p>first line<br />\nsecond line</p>\n",
+    "normalisation": "exact"
+  },
+  {
+    "id": "mistune-04",
+    "question": "What string does mistune.escape return for the input a\"b<c when quote=False? Give the returned string exactly.",
+    "function": "mistune.escape",
+    "code": "import mistune\nresult = mistune.escape('a\"b<c', quote=False)",
+    "expected": "a\"b&lt;c",
+    "normalisation": "exact"
+  },
+  {
+    "id": "mistune-05",
+    "question": "What string does mistune.escape_url return for the URL https://example.com/a b?x=1&y=2? Give the returned string exactly.",
+    "function": "mistune.escape_url",
+    "code": "import mistune\nresult = mistune.escape_url('https://example.com/a b?x=1&y=2')",
+    "expected": "https://example.com/a%20b?x=1&y=2",
+    "normalisation": "exact"
+  },
+  {
+    "id": "mistune-06",
+    "question": "The mistune.html helper enables strikethrough by default. What HTML does mistune.html produce from ~~gone~~? Give the resulting HTML exactly.",
+    "function": "mistune.html",
+    "code": "import mistune\nresult = mistune.html('~~gone~~')",
+    "expected": "<p><del>gone</del></p>\n",
+    "normalisation": "exact"
+  },
+  {
+    "id": "mistune-07",
+    "question": "Using mistune.create_markdown with the task_lists plugin, what HTML is produced from the Markdown list - [x] done? Give the resulting HTML exactly.",
+    "function": "mistune.create_markdown(plugins=['task_lists'])",
+    "code": "import mistune\nresult = mistune.create_markdown(plugins=['task_lists'])('- [x] done')",
+    "expected": "<ul>\n<li class=\"task-list-item\"><input class=\"task-list-item-checkbox\" type=\"checkbox\" disabled checked/>done</li>\n</ul>\n",
+    "normalisation": "exact"
+  },
+  {
+    "id": "mistune-08",
+    "question": "Using mistune.create_markdown with the table plugin, what HTML is produced from this Markdown table?\n| Name | Count |\n| --- | ---: |\n| Pears | 2 |\nGive the resulting HTML exactly.",
+    "function": "mistune.create_markdown(plugins=['table'])",
+    "code": "import mistune\ntext = '| Name | Count |\\n| --- | ---: |\\n| Pears | 2 |'\nresult = mistune.create_markdown(plugins=['table'])(text)",
+    "expected": "<table>\n<thead>\n<tr>\n  <th>Name</th>\n  <th style=\"text-align:right\">Count</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n  <td>Pears</td>\n  <td style=\"text-align:right\">2</td>\n</tr>\n</tbody>\n</table>\n",
+    "normalisation": "exact"
+  },
+  {
+    "id": "mistune-09",
+    "question": "Using mistune.create_markdown with the math plugin, what HTML is produced from the Markdown sentence value is $x$? Give the resulting HTML exactly.",
+    "function": "mistune.create_markdown(plugins=['math'])",
+    "code": "import mistune\nresult = mistune.create_markdown(plugins=['math'])('value is $x$')",
+    "expected": "<p>value is <span class=\"math\">\\(x\\)</span></p>\n",
+    "normalisation": "exact"
+  },
+  {
+    "id": "mistune-10",
+    "question": "Using mistune.create_markdown with a mistune MarkdownRenderer, how is the Markdown text **bold** rendered? Give the rendered Markdown exactly.",
+    "function": "mistune.renderers.markdown.MarkdownRenderer",
+    "code": "import mistune\nfrom mistune.renderers.markdown import MarkdownRenderer\nresult = mistune.create_markdown(renderer=MarkdownRenderer())('**bold**')",
+    "expected": "**bold**\n",
+    "normalisation": "exact"
+  }
+]
