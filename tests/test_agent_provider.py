@@ -129,3 +129,18 @@ def test_claude_codes_reported_cost_is_kept_in_the_compile_roles_stats(tmp_path)
     p.chat([{"role": "user", "content": "again"}])
     assert p.stats.calls == 2 and p.stats.prompt_tokens == 200 and p.stats.completion_tokens == 40
     assert round(p.stats.cost_usd, 4) == 0.025
+
+
+def test_agy_with_an_exhausted_quota_fails_at_once_and_is_not_retried(tmp_path, monkeypatch):
+    import time
+
+    from tests.test_cli_agents import QUOTA_AGY
+    script = tmp_path / "quota_agy.py"
+    script.write_text(QUOTA_AGY, encoding="utf-8")
+    monkeypatch.setattr("zyven.orchestrator.cli_agent.STUCK_CHECK_S", 1)
+    p = AgentProvider("agy", executable=[sys.executable, str(script)], max_retries=3, timeout_s=50)
+    started = time.monotonic()
+    with pytest.raises(ProviderError, match="quota is exhausted"):
+        p.chat([{"role": "user", "content": "reply ok"}])
+    assert time.monotonic() - started < 30
+    assert p.stats.retries == 0 and p.stats.failures == 1
