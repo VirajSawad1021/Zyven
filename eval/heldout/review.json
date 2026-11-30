@@ -6,12 +6,12 @@
   "R2": "its main inputs or outputs are files or binary data (documents, images, bytes of unknown encoding)",
   "R3": "needs an external program, a network service or downloaded data when used",
   "R4": "a duplicate, fork, old name or plugin of a higher-ranked candidate",
-  "R5": "its answer depends on the current time or environment, or is a model's prediction rather than a rule"
+  "R5": "its answer depends on the current time or environment, or is a model's prediction rather than a rule",
+  "R6": "it is installed in Zyven's sandbox image (directly or as a dependency), so the condition 'interpreter without the library' (C2) would have it; added 2026-11-30, before any compile, after pytest (in the image) was found to depend on pygments"
  },
  "stopped_at_rank": 1470,
  "note": "review stopped at the 40th accepted candidate (rank 1470); lower-ranked candidates were not reviewed",
  "study_set": [
-  "pygments",
   "markdown-it-py",
   "beautifulsoup4",
   "wcwidth",
@@ -30,10 +30,10 @@
   "prettytable",
   "pyphen",
   "langchain-text-splitters",
-  "pycountry"
+  "pycountry",
+  "tinyhtml5"
  ],
  "reserve_set": [
-  "tinyhtml5",
   "rfc3987-syntax",
   "holidays",
   "strictyaml",
@@ -63,8 +63,8 @@
   {
    "rank": 14,
    "project": "pygments",
-   "decision": "accepted",
-   "set": "study"
+   "decision": "R6",
+   "note": "accepted on 2026-11-16, excluded on 2026-11-30 by R6 (pytest depends on it)"
   },
   {
    "rank": 56,
@@ -301,7 +301,8 @@
    "rank": 587,
    "project": "tinyhtml5",
    "decision": "accepted",
-   "set": "reserve"
+   "set": "study",
+   "note": "first reserve library, promoted on 2026-11-30 to replace pygments"
   },
   {
    "rank": 596,

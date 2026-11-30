@@ -1,7 +1,8 @@
 # Held-out compile study: protocol
 
-Written and committed on 2026-11-16, before any library below was compiled or any task was written. Changes after
-this commit go in [Deviations](#7-deviations), with a date and a reason. The study answers one question:
+Written on 2026-11-16 and settled on 2026-11-30 (the owner's decisions in section 8), before any library below was
+compiled or any task was written. Changes after the merge of this protocol go in [Deviations](#7-deviations), with a
+date and a reason. The study answers one question:
 
 > On popular libraries Zyven was never developed against, do compiled and gated tools help a model, and how do they
 > compare with simply giving the model the library and a Python interpreter?
@@ -49,15 +50,21 @@ reasons, written before the review:
 | R3 | it needs an external program, a network service or downloaded data when used |
 | R4 | it duplicates, forks, renames or plugs into a higher-ranked candidate |
 | R5 | its answer depends on the current time or environment, or is a model's prediction |
+| R6 | it is installed in Zyven's sandbox image, directly or as a dependency (added 2026-11-30, see below) |
 
 The review stopped at the 40th accepted candidate (rank 1,470). The first 20 accepted are the **study set**; the next
 20 are the **reserve set**, used only to extend the study to 40 libraries, in this order.
 
-Study set: pygments, markdown-it-py, beautifulsoup4, wcwidth, docstring-parser, defusedxml, ruamel-yaml, docutils,
-babel, tinycss2, xmltodict, lark, text-unidecode, mistune, humanize, boolean-py, prettytable, pyphen,
-langchain-text-splitters, pycountry.
+R6 was added on 2026-11-30, before any compile: `pytest`, which the sandbox image needs, depends on **pygments**, so
+condition C2 (an interpreter *without* the library) would have had it. pygments was excluded by R6 and the first reserve
+library, tinyhtml5, moved into the study set; the reserve set is now 19. No other study or reserve library is in the
+image (checked through the dependency tree of every package it installs).
 
-Reserve set: tinyhtml5, rfc3987-syntax, holidays, strictyaml, html5lib, inflect, pytimeparse, texttable, natsort,
+Study set: markdown-it-py, beautifulsoup4, wcwidth, docstring-parser, defusedxml, ruamel-yaml, docutils,
+babel, tinycss2, xmltodict, lark, text-unidecode, mistune, humanize, boolean-py, prettytable, pyphen,
+langchain-text-splitters, pycountry, tinyhtml5.
+
+Reserve set: rfc3987-syntax, holidays, strictyaml, html5lib, inflect, pytimeparse, texttable, natsort,
 feedparser, chevron, jsonpath-python, geographiclib, colorclass, num2words, ebcdic, parsimonious, markdown2,
 pylatexenc, elementpath.
 
@@ -83,7 +90,8 @@ pure-Python libraries are; the paper reports that, it does not correct for it.
 - **Written before the compile, without seeing any compiled tool.** For each library, 10 tasks from its public
   documentation (README and API reference), covering its main documented functions, not the capability the Scout will
   later choose. A task the compiled skill does not cover is a real miss and is counted.
-- Tasks are written by a model session that has no access to Zyven's compile output, then read by a person for
+- Tasks are written by a model session that has no access to Zyven's compile output (a coding agent run headless in
+  an empty folder, given only the library's public documentation and this section), then read by the owner for
   clarity only (wording, not difficulty).
 - **Every expected answer is computed by calling the library** at the pinned commit, by a script committed with the
   tasks. A task whose answer cannot be computed this way is dropped before the run, and the drop is listed.
@@ -96,21 +104,23 @@ pure-Python libraries are; the paper reports that, it does not correct for it.
 | | Condition | Tools |
 |---|---|---|
 | C1 | model alone | none |
-| C2 | model with a Python interpreter | sandboxed Python, standard library only |
+| C2 | model with a Python interpreter | sandboxed Python: the standard library and the packages baked into the sandbox image, never the library (R6) |
 | C3 | model with the library and an interpreter | sandboxed Python with the library installed at the pinned commit |
 | C4 | model with Zyven-compiled skills | the verified tools of that library's compile; no interpreter |
 
-- Answering model: `gemma-4-26b-a4b-it` in all conditions, same output budget (8,192 tokens per call), same system
-  prompt apart from the tool list.
+- Answering models: **both** `gemma-4-26b-a4b-it` and Gemma 4 E4B (a 4B open model, the one in the headline
+  results), each in all four conditions, same output budget (8,192 tokens per call), same system prompt apart from the
+  tool list. Each model is analysed on its own; neither is the "main" one.
 - Three seeds per condition. Tasks in random order per seed.
 - A library whose compile produced no verified tool runs C4 with no tools, and that is counted, not skipped.
-- C2 and C3 use the interpreter harness from PR #35 once it is merged; until then they are not run.
+- C2 and C3 use the interpreter harness from PR #35 (merged 2026-11-30): `eval/run_eval.py --interpreter`.
 
 ## 6. Measures and analysis
 
 - **Accuracy** per condition: mean over tasks, then over seeds.
 - **Primary analysis (H2):** the difference C4 minus C3, with a 95% confidence interval from a bootstrap that
-  resamples libraries (tasks within a library are not independent). H1 the same way for C4 minus C1. No p-value
+  resamples libraries (tasks within a library are not independent), reported for each answering model. H1 the same way
+  for C4 minus C1. No p-value
   hunting: these two intervals are the result.
 - **Compile outcomes:** share of libraries with at least one verified tool; for failures, the gate that stopped them.
 - **Per-tool correctness (H3):** for every verified tool, 20 inputs drawn from its schema with Hypothesis, compared
@@ -127,3 +137,10 @@ it happens if the study-set interval for H2 is wider than 20 points.
 ## 7. Deviations
 
 None yet. Each entry: date, what changed, why, and which results it affects.
+
+## 8. Owner's decisions (2026-11-30, before any compile)
+
+- Answering models: both Gemma 4 26B (`gemma-4-26b-a4b-it`) and Gemma 4 E4B (section 5).
+- Second compile setup: Codex as all roles, next to the open model (section 3), unchanged.
+- The clarity read of the tasks (section 4) is done by the owner.
+- pygments is replaced by tinyhtml5 (section 2, R6).
