@@ -188,7 +188,8 @@ class AgentProvider(ModelProvider):
 
     def chat(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None = None,
              response_format: dict[str, Any] | None = None, temperature: float | None = None,
-             max_tokens: int | None = None) -> ChatResult:
+             max_tokens: int | None = None, seed: int | None = None) -> ChatResult:
+        # `seed` keeps the ModelProvider signature (the agent loop passes it); a coding agent has no seed to set
         if tools:
             raise ProviderError(f"{self.adapter.label} runs as a compile role only; it cannot drive Zyven's tool loop "
                                 "(use a chat model for the agent)")
