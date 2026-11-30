@@ -1,0 +1,82 @@
+[
+  {
+    "id": "lark-01",
+    "question": "Using Lark, parse the text `red,blue` with the grammar `start: NAME \",\" NAME` and `NAME: /[a-z]+/`. What is the root rule name of the resulting parse tree? Answer with the name only.",
+    "function": "lark.Lark.parse",
+    "code": "from lark import Lark\np = Lark('start: NAME \",\" NAME\\nNAME: /[a-z]+/', parser='lalr')\nresult = p.parse('red,blue').data",
+    "expected": "start",
+    "normalisation": "strip"
+  },
+  {
+    "id": "lark-02",
+    "question": "Using Lark, parse `8+3` with `start: number PLUS number`, `number: INT`, `PLUS: /\\+/`, and `INT: /[0-9]+/`. With `parser='lalr'`, transform the parse tree using a Transformer whose `number` method converts its sole child to `int` and whose `start` method returns the sum of its two children. What value is returned? Answer with the number only.",
+    "function": "lark.Transformer.transform",
+    "code": "from lark import Lark, Transformer\np = Lark('start: number PLUS number\\nnumber: INT\\nPLUS: /\\\\+/\\nINT: /[0-9]+/', parser='lalr')\nclass Calc(Transformer):\n    def number(self, children): return int(children[0])\n    def start(self, children): return children[0] + children[2]\nresult = Calc().transform(p.parse('8+3'))",
+    "expected": "11",
+    "normalisation": "strip"
+  },
+  {
+    "id": "lark-03",
+    "question": "Given the Lark tree `Tree('start', [Tree('word', [Token('WORD', 'hi')])])`, what does its `pretty()` method return? Give the full output, preserving line breaks.",
+    "function": "lark.Tree.pretty",
+    "code": "from lark import Tree, Token\nt = Tree('start', [Tree('word', [Token('WORD', 'hi')])])\nresult = t.pretty()",
+    "expected": "start\n  word\thi\n",
+    "normalisation": "exact"
+  },
+  {
+    "id": "lark-04",
+    "question": "Parse `a,b,c` using the grammar `start: NAME (\",\" NAME)*` and `NAME: /[a-z]/`. Use Lark's documented `keep_all_tokens=True` option. What are the string values of all tokens found by `tree.scan_values` when selecting Token instances, in order? Answer as a JSON array of strings.",
+    "function": "lark.Tree.scan_values",
+    "code": "from lark import Lark, Token\np = Lark('start: NAME (\",\" NAME)*\\nNAME: /[a-z]/', parser='lalr', keep_all_tokens=True)\nt = p.parse('a,b,c')\nresult = [str(x) for x in t.scan_values(lambda x: isinstance(x, Token))]",
+    "expected": "[\"a\", \",\", \"b\", \",\", \"c\"]",
+    "normalisation": "json"
+  },
+  {
+    "id": "lark-05",
+    "question": "Create a Lark parser with grammar `start: NAME+`, `NAME: /[a-z]+/`, and `%ignore / +/`, then call `lex('cat dog')`. What token values are yielded, in order? Answer as a JSON array of strings.",
+    "function": "lark.Lark.lex",
+    "code": "from lark import Lark\np = Lark('start: NAME+\\nNAME: /[a-z]+/\\n%ignore / +/', parser='lalr')\nresult = [str(token) for token in p.lex('cat dog')]",
+    "expected": "[\"cat\", \"dog\"]",
+    "normalisation": "json"
+  },
+  {
+    "id": "lark-06",
+    "question": "Parse `x` with grammar `start: [NAME]` and `NAME: /[a-z]/`, setting `maybe_placeholders=False`. How many children does the resulting `start` tree have? Answer with the integer only.",
+    "function": "lark.Lark.parse",
+    "code": "from lark import Lark\np = Lark('start: [NAME]\\nNAME: /[a-z]/', parser='lalr', maybe_placeholders=False)\nresult = len(p.parse('x').children)",
+    "expected": "1",
+    "normalisation": "strip"
+  },
+  {
+    "id": "lark-07",
+    "question": "In Lark, create `Token('WORD', 'hello')` and call its `update('greeting')` method. What is the string value of the returned token? Answer with the text only.",
+    "function": "lark.Token.update",
+    "code": "from lark import Token\nt = Token('WORD', 'hello')\nresult = str(t.update('greeting'))",
+    "expected": "hello",
+    "normalisation": "exact"
+  },
+  {
+    "id": "lark-08",
+    "question": "Use `v_args(inline=True)` on a Transformer method named `pair` that returns its two arguments joined with a hyphen. Transform `Tree('pair', ['left', 'right'])`. What string does the transform return? Answer with the string only.",
+    "function": "lark.visitors.v_args",
+    "code": "from lark import Tree, Transformer, v_args\nclass Join(Transformer):\n    @v_args(inline=True)\n    def pair(self, a, b): return a + '-' + b\nresult = Join().transform(Tree('pair', ['left', 'right']))",
+    "expected": "left-right",
+    "normalisation": "exact"
+  },
+  {
+    "id": "lark-09",
+    "question": "Given `Tree('root', [Tree('item', ['a']), Tree('item', ['b']), Tree('other', [])])`, call `find_data('item')`. What child value is in each matching tree, in traversal order? Answer as a JSON array of strings.",
+    "function": "lark.Tree.find_data",
+    "code": "from lark import Tree\nt = Tree('root', [Tree('item', ['a']), Tree('item', ['b']), Tree('other', [])])\nresult = [subtree.children[0] for subtree in t.find_data('item')]",
+    "expected": "[\"a\", \"b\"]",
+    "normalisation": "json"
+  },
+  {
+    "id": "lark-10",
+    "question": "For a Lark parser built from `start: NAME+` and `NAME: /[a-z]+/` with `parser='lalr'`, create an interactive parse for `one two`. What token type names does `choices()` accept at the start, sorted alphabetically? Answer as a JSON array of strings.",
+    "function": "lark.Lark.parse_interactive",
+    "code": "from lark import Lark\np = Lark('start: NAME+\\nNAME: /[a-z]+/', parser='lalr')\nresult = sorted(p.parse_interactive('one two').choices())",
+    "expected": "[\"NAME\", \"__start_plus_0\", \"start\"]",
+    "normalisation": "json"
+  }
+]

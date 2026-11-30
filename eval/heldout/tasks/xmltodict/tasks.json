@@ -1,0 +1,82 @@
+[
+  {
+    "id": "xmltodict-01",
+    "question": "Using xmltodict.parse, parse the XML <book id=\"7\"><title>Maps</title></book> with the attribute prefix set to '$'. Give the resulting Python value as JSON.",
+    "function": "xmltodict.parse",
+    "code": "import xmltodict\nresult = xmltodict.parse('<book id=\"7\"><title>Maps</title></book>', attr_prefix='$')",
+    "expected": "{\"book\": {\"$id\": \"7\", \"title\": \"Maps\"}}",
+    "normalisation": "json"
+  },
+  {
+    "id": "xmltodict-02",
+    "question": "Using xmltodict.parse, parse <a><b>one</b><c>two</c></a> with force_list set to ('b',). Give the resulting Python value as JSON.",
+    "function": "xmltodict.parse",
+    "code": "import xmltodict\nresult = xmltodict.parse('<a><b>one</b><c>two</c></a>', force_list=('b',))",
+    "expected": "{\"a\": {\"b\": [\"one\"], \"c\": \"two\"}}",
+    "normalisation": "json"
+  },
+  {
+    "id": "xmltodict-03",
+    "question": "Using xmltodict.parse, parse <r xmlns:x=\"urn:x\"><x:item>v</x:item></r> with process_namespaces=True and namespaces={'urn:x': 'p'}. Give the resulting Python value as JSON.",
+    "function": "xmltodict.parse",
+    "code": "import xmltodict\nresult = xmltodict.parse('<r xmlns:x=\"urn:x\"><x:item>v</x:item></r>', process_namespaces=True, namespaces={'urn:x': 'p'})",
+    "expected": "{\"r\": {\"@xmlns\": {\"x\": \"urn:x\"}, \"p:item\": \"v\"}}",
+    "normalisation": "json"
+  },
+  {
+    "id": "xmltodict-04",
+    "question": "Using xmltodict.parse, parse <a><!-- note --><b>x</b></a> with process_comments=True. Give the resulting Python value as JSON.",
+    "function": "xmltodict.parse",
+    "code": "import xmltodict\nresult = xmltodict.parse('<a><!-- note --><b>x</b></a>', process_comments=True)",
+    "expected": "{\"a\": {\"#comment\": \"note\", \"b\": \"x\"}}",
+    "normalisation": "json"
+  },
+  {
+    "id": "xmltodict-05",
+    "question": "Using xmltodict.parse, parse <a id=\"5\">text</a> with xml_attribs=False. Give the resulting Python value as JSON.",
+    "function": "xmltodict.parse",
+    "code": "import xmltodict\nresult = xmltodict.parse('<a id=\"5\">text</a>', xml_attribs=False)",
+    "expected": "{\"a\": \"text\"}",
+    "normalisation": "json"
+  },
+  {
+    "id": "xmltodict-06",
+    "question": "Using xmltodict.parse, parse <a>  padded text  </a> with strip_whitespace=False. Give the resulting Python value as JSON.",
+    "function": "xmltodict.parse",
+    "code": "import xmltodict\nresult = xmltodict.parse('<a>  padded text  </a>', strip_whitespace=False)",
+    "expected": "{\"a\": \"  padded text  \"}",
+    "normalisation": "json"
+  },
+  {
+    "id": "xmltodict-07",
+    "question": "Using xmltodict.parse, parse <a><b>data</b><c>text</c></a> with force_cdata=('b',). Give the resulting Python value as JSON.",
+    "function": "xmltodict.parse",
+    "code": "import xmltodict\nresult = xmltodict.parse('<a><b>data</b><c>text</c></a>', force_cdata=('b',))",
+    "expected": "{\"a\": {\"b\": {\"#text\": \"data\"}, \"c\": \"text\"}}",
+    "normalisation": "json"
+  },
+  {
+    "id": "xmltodict-08",
+    "question": "Using xmltodict.unparse, convert {'note': {'#text': 'hello', '@lang': 'en'}} to XML with full_document=False. Give the XML string exactly.",
+    "function": "xmltodict.unparse",
+    "code": "import xmltodict\nresult = xmltodict.unparse({'note': {'#text': 'hello', '@lang': 'en'}}, full_document=False)",
+    "expected": "<note lang=\"en\">hello</note>",
+    "normalisation": "exact"
+  },
+  {
+    "id": "xmltodict-09",
+    "question": "Using xmltodict.unparse, convert {'empty': ''} to XML with full_document=False and short_empty_elements=True. Give the XML string exactly.",
+    "function": "xmltodict.unparse",
+    "code": "import xmltodict\nresult = xmltodict.unparse({'empty': ''}, full_document=False, short_empty_elements=True)",
+    "expected": "<empty/>",
+    "normalisation": "exact"
+  },
+  {
+    "id": "xmltodict-10",
+    "question": "Using xmltodict.unparse, convert {'line': {'points': [[1, 5], [2, 6]]}} with full_document=False and expand_iter='coord'. Give the XML string exactly.",
+    "function": "xmltodict.unparse",
+    "code": "import xmltodict\nresult = xmltodict.unparse({'line': {'points': [[1, 5], [2, 6]]}}, full_document=False, expand_iter='coord')",
+    "expected": "<line><points><coord>1</coord><coord>5</coord></points><points><coord>2</coord><coord>6</coord></points></line>",
+    "normalisation": "exact"
+  }
+]

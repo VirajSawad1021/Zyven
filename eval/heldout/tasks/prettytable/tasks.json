@@ -1,0 +1,82 @@
+[
+  {
+    "id": "prettytable-01",
+    "question": "Using prettytable.PrettyTable, create a table with fields Name and Score and rows (Mira, 8), (Ari, 3), and (Noa, 5). Call get_string with sortby='Score' and reversesort=True. Give the resulting ASCII table exactly.",
+    "function": "prettytable.PrettyTable.get_string",
+    "code": "from prettytable import PrettyTable\nt = PrettyTable(['Name', 'Score'])\nt.add_rows([['Mira', 8], ['Ari', 3], ['Noa', 5]])\nresult = t.get_string(sortby='Score', reversesort=True)",
+    "expected": "+------+-------+\n| Name | Score |\n+------+-------+\n| Mira |   8   |\n| Noa  |   5   |\n| Ari  |   3   |\n+------+-------+",
+    "normalisation": "exact"
+  },
+  {
+    "id": "prettytable-02",
+    "question": "In prettytable, create a one-column table with header Item and the value '<tag>'. Give the HTML returned by get_html_string(escape_data=False) exactly.",
+    "function": "prettytable.PrettyTable.get_html_string",
+    "code": "from prettytable import PrettyTable\nt = PrettyTable(['Item'])\nt.add_row(['<tag>'])\nresult = t.get_html_string(escape_data=False)",
+    "expected": "<table>\n    <thead>\n        <tr>\n            <th>Item</th>\n        </tr>\n    </thead>\n    <tbody>\n        <tr>\n            <td><tag></td>\n        </tr>\n    </tbody>\n</table>",
+    "normalisation": "exact"
+  },
+  {
+    "id": "prettytable-03",
+    "question": "In prettytable, create a table with fields city and count and one row (Oslo, 2). Give the JSON text returned by get_json_string() as valid JSON.",
+    "function": "prettytable.PrettyTable.get_json_string",
+    "code": "from prettytable import PrettyTable\nt = PrettyTable(['city', 'count'])\nt.add_row(['Oslo', 2])\nresult = t.get_json_string()",
+    "expected": "[\n    [\n        \"city\",\n        \"count\"\n    ],\n    {\n        \"city\": \"Oslo\",\n        \"count\": 2\n    }\n]",
+    "normalisation": "strip"
+  },
+  {
+    "id": "prettytable-04",
+    "question": "In prettytable, create a table with fields Task and Hours and rows (A, 1), (B, 2), and (C, 3). Call paginate(page_length=2, line_break='---'). Give the full returned string exactly.",
+    "function": "prettytable.PrettyTable.paginate",
+    "code": "from prettytable import PrettyTable\nt = PrettyTable(['Task', 'Hours'])\nt.add_rows([['A', 1], ['B', 2], ['C', 3]])\nresult = t.paginate(page_length=2, line_break='---')",
+    "expected": "+------+-------+\n| Task | Hours |\n+------+-------+\n|  A   |   1   |\n|  B   |   2   |\n+------+-------+---+------+-------+\n| Task | Hours |\n+------+-------+\n|  C   |   3   |\n+------+-------+",
+    "normalisation": "exact"
+  },
+  {
+    "id": "prettytable-05",
+    "question": "In prettytable, create a table with fields Product and Price and one row (Tea, 1.5). Set float_format for Price to '.2f'. Give the resulting ASCII table exactly.",
+    "function": "prettytable.PrettyTable.float_format / get_string",
+    "code": "from prettytable import PrettyTable\nt = PrettyTable(['Product', 'Price'])\nt.add_row(['Tea', 1.5])\nt.float_format = {'Price': '.2f'}\nresult = t.get_string()",
+    "expected": "+---------+-------+\n| Product | Price |\n+---------+-------+\n|   Tea   | 1.50f |\n+---------+-------+",
+    "normalisation": "exact"
+  },
+  {
+    "id": "prettytable-06",
+    "question": "In prettytable, create a table with fields Name and Note and one row (Ivo, None). Set none_format for Note to 'missing'. Give the resulting ASCII table exactly.",
+    "function": "prettytable.PrettyTable.none_format / get_string",
+    "code": "from prettytable import PrettyTable\nt = PrettyTable(['Name', 'Note'])\nt.add_row(['Ivo', None])\nt.none_format = {'Note': 'missing'}\nresult = t.get_string()",
+    "expected": "+------+---------+\n| Name |   Note  |\n+------+---------+\n| Ivo  | missing |\n+------+---------+",
+    "normalisation": "exact"
+  },
+  {
+    "id": "prettytable-07",
+    "question": "In prettytable, create a table with fields Name and Count and rows (Elm, 4), (Ash, 2), and (Fir, 7). Use get_string(fields=['Name'], start=1, end=3). Give the resulting ASCII table exactly.",
+    "function": "prettytable.PrettyTable.get_string",
+    "code": "from prettytable import PrettyTable\nt = PrettyTable(['Name', 'Count'])\nt.add_rows([['Elm', 4], ['Ash', 2], ['Fir', 7]])\nresult = t.get_string(fields=['Name'], start=1, end=3)",
+    "expected": "+------+\n| Name |\n+------+\n| Ash  |\n| Fir  |\n+------+",
+    "normalisation": "exact"
+  },
+  {
+    "id": "prettytable-08",
+    "question": "In prettytable, create a table with fields Language and Users and rows (Rust, 3), (Go, 8), and (Zig, 5). Call get_string(row_filter=lambda row: row[1] >= 5). Give the resulting ASCII table exactly.",
+    "function": "prettytable.PrettyTable.get_string (row_filter option)",
+    "code": "from prettytable import PrettyTable\nt = PrettyTable(['Language', 'Users'])\nt.add_rows([['Rust', 3], ['Go', 8], ['Zig', 5]])\nresult = t.get_string(row_filter=lambda row: row[1] >= 5)",
+    "expected": "+----------+-------+\n| Language | Users |\n+----------+-------+\n|    Go    |   8   |\n|   Zig    |   5   |\n+----------+-------+",
+    "normalisation": "exact"
+  },
+  {
+    "id": "prettytable-09",
+    "question": "In prettytable, create a table with fields Name and Qty and one row (Pen, 2), then set its style to TableStyle.MARKDOWN. Give the resulting table string exactly.",
+    "function": "prettytable.PrettyTable.set_style (TableStyle.MARKDOWN)",
+    "code": "from prettytable import PrettyTable, TableStyle\nt = PrettyTable(['Name', 'Qty'])\nt.add_row(['Pen', 2])\nt.set_style(TableStyle.MARKDOWN)\nresult = t.get_string()",
+    "expected": "| Name | Qty |\n| :--: | :-: |\n| Pen  |  2  |",
+    "normalisation": "exact"
+  },
+  {
+    "id": "prettytable-10",
+    "question": "In prettytable, build a table by adding column Label with values (x, y), then column Value with values (10, 20). Give get_string() exactly.",
+    "function": "prettytable.PrettyTable.add_column",
+    "code": "from prettytable import PrettyTable\nt = PrettyTable()\nt.add_column('Label', ['x', 'y'])\nt.add_column('Value', [10, 20])\nresult = t.get_string()",
+    "expected": "+-------+-------+\n| Label | Value |\n+-------+-------+\n|   x   |   10  |\n|   y   |   20  |\n+-------+-------+",
+    "normalisation": "exact"
+  }
+]

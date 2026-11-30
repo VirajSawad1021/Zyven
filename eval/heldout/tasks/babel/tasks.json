@@ -1,0 +1,82 @@
+[
+  {
+    "id": "babel-01",
+    "question": "Using Babel 2.19.0's babel.numbers.format_decimal, format the number 12345.678 for the en_US locale with decimal_quantization set to false. Give the resulting string.",
+    "function": "babel.numbers.format_decimal",
+    "code": "from babel.numbers import format_decimal\nresult = format_decimal(12345.678, locale='en_US', decimal_quantization=False)",
+    "expected": "12,345.678",
+    "normalisation": "exact"
+  },
+  {
+    "id": "babel-02",
+    "question": "Using Babel 2.19.0's babel.numbers.parse_decimal, parse the string '1.099,98' using locale 'de'. Give the parsed value as a decimal number string.",
+    "function": "babel.numbers.parse_decimal",
+    "code": "from babel.numbers import parse_decimal\nresult = parse_decimal('1.099,98', locale='de')",
+    "expected": "1099.98",
+    "normalisation": "exact"
+  },
+  {
+    "id": "babel-03",
+    "question": "Using Babel 2.19.0's babel.dates.format_date, format the date April 1, 2007 for locale 'en' with format set to 'full'. Give the resulting date string.",
+    "function": "babel.dates.format_date",
+    "code": "from datetime import date\nfrom babel.dates import format_date\nresult = format_date(date(2007, 4, 1), format='full', locale='en')",
+    "expected": "Sunday, April 1, 2007",
+    "normalisation": "exact"
+  },
+  {
+    "id": "babel-04",
+    "question": "Using Babel 2.19.0's babel.dates.format_timedelta, format a timedelta of exactly 6 days with locale 'en_US' and threshold 1.2. Give the resulting string.",
+    "function": "babel.dates.format_timedelta",
+    "code": "from datetime import timedelta\nfrom babel.dates import format_timedelta\nresult = format_timedelta(timedelta(days=6), threshold=1.2, locale='en_US')",
+    "expected": "6 days",
+    "normalisation": "exact"
+  },
+  {
+    "id": "babel-05",
+    "question": "Using Babel 2.19.0's babel.lists.format_list, format the three-item list ['apples', 'oranges', 'pears'] for locale 'en' with style 'or'. Give the resulting string.",
+    "function": "babel.lists.format_list",
+    "code": "from babel.lists import format_list\nresult = format_list(['apples', 'oranges', 'pears'], style='or', locale='en')",
+    "expected": "apples, oranges, or pears",
+    "normalisation": "exact"
+  },
+  {
+    "id": "babel-06",
+    "question": "Using Babel 2.19.0's babel.units.format_unit, format the value 5 with measurement unit 'length-kilometer' for locale 'en' and length 'short'. Give the resulting string.",
+    "function": "babel.units.format_unit",
+    "code": "from babel.units import format_unit\nresult = format_unit(5, 'length-kilometer', length='short', locale='en')",
+    "expected": "5 km",
+    "normalisation": "exact"
+  },
+  {
+    "id": "babel-07",
+    "question": "Using Babel 2.19.0's babel.languages.get_official_languages, list the official languages of territory 'CH' with regional languages excluded. Give the returned language codes separated by commas, with no spaces.",
+    "function": "babel.languages.get_official_languages",
+    "code": "from babel.languages import get_official_languages\nresult = ','.join(get_official_languages('CH', regional=False))",
+    "expected": "de,fr,it",
+    "normalisation": "exact"
+  },
+  {
+    "id": "babel-08",
+    "question": "Using Babel 2.19.0, parse locale identifier 'fr_CA' with babel.Locale.parse and give its English display name.",
+    "function": "babel.Locale.parse",
+    "code": "from babel import Locale\nresult = Locale.parse('fr_CA').get_display_name('en')",
+    "expected": "French (Canada)",
+    "normalisation": "exact"
+  },
+  {
+    "id": "babel-09",
+    "question": "Using Babel 2.19.0's babel.plural.PluralRule, create a rule with the single condition 'one: n is 1' and evaluate it for the number 1. Give the plural category only.",
+    "function": "babel.plural.PluralRule",
+    "code": "from babel.plural import PluralRule\nrule = PluralRule({'one': 'n is 1'})\nresult = rule(1)",
+    "expected": "one",
+    "normalisation": "exact"
+  },
+  {
+    "id": "babel-10",
+    "question": "Using Babel 2.19.0's babel.numbers.format_currency, format the amount 1099.98 as euros (currency code 'EUR') for locale 'de_DE'. Give the resulting string.",
+    "function": "babel.numbers.format_currency",
+    "code": "from babel.numbers import format_currency\nresult = format_currency(1099.98, 'EUR', locale='de_DE')",
+    "expected": "1.099,98 €",
+    "normalisation": "exact"
+  }
+]

@@ -1,0 +1,82 @@
+[
+  {
+    "id": "text-unidecode-01",
+    "question": "Using text-unidecode's unidecode function, transliterate the exact string \"café déjà vu\". Give the resulting text.",
+    "function": "text_unidecode.unidecode",
+    "code": "from text_unidecode import unidecode\nresult = unidecode('café déjà vu')",
+    "expected": "cafe deja vu",
+    "normalisation": "exact"
+  },
+  {
+    "id": "text-unidecode-02",
+    "question": "Using text-unidecode's unidecode function, transliterate the exact Greek string \"Καλημέρα κόσμε\". Give the resulting text.",
+    "function": "text_unidecode.unidecode",
+    "code": "from text_unidecode import unidecode\nresult = unidecode('Καλημέρα κόσμε')",
+    "expected": "Kalemera kosme",
+    "normalisation": "exact"
+  },
+  {
+    "id": "text-unidecode-03",
+    "question": "Using text-unidecode's unidecode function, transliterate the exact Cyrillic string \"Привет, мир!\". Give the resulting text.",
+    "function": "text_unidecode.unidecode",
+    "code": "from text_unidecode import unidecode\nresult = unidecode('Привет, мир!')",
+    "expected": "Privet, mir!",
+    "normalisation": "exact"
+  },
+  {
+    "id": "text-unidecode-04",
+    "question": "Using text-unidecode's unidecode function, transliterate the exact Arabic string \"مرحبا بالعالم\". Give the resulting text.",
+    "function": "text_unidecode.unidecode",
+    "code": "from text_unidecode import unidecode\nresult = unidecode('مرحبا بالعالم')",
+    "expected": "mrHb bl`lm",
+    "normalisation": "exact"
+  },
+  {
+    "id": "text-unidecode-05",
+    "question": "Using text-unidecode's unidecode function, transliterate the exact Chinese string \"你好，世界\". Give the resulting text.",
+    "function": "text_unidecode.unidecode",
+    "code": "from text_unidecode import unidecode\nresult = unidecode('你好，世界')",
+    "expected": "Ni Hao ,Shi Jie ",
+    "normalisation": "exact"
+  },
+  {
+    "id": "text-unidecode-06",
+    "question": "Using text-unidecode's unidecode function, transliterate the exact Japanese string \"こんにちは世界\". Give the resulting text.",
+    "function": "text_unidecode.unidecode",
+    "code": "from text_unidecode import unidecode\nresult = unidecode('こんにちは世界')",
+    "expected": "konnitihaShi Jie ",
+    "normalisation": "exact"
+  },
+  {
+    "id": "text-unidecode-07",
+    "question": "Using text-unidecode's unidecode function, transliterate the exact Korean string \"안녕하세요 세계\". Give the resulting text.",
+    "function": "text_unidecode.unidecode",
+    "code": "from text_unidecode import unidecode\nresult = unidecode('안녕하세요 세계')",
+    "expected": "annyeonghaseyo segye",
+    "normalisation": "exact"
+  },
+  {
+    "id": "text-unidecode-08",
+    "question": "Using text-unidecode's unidecode function, transliterate the exact string \"Æsir Œuvre ß\". Give the resulting text.",
+    "function": "text_unidecode.unidecode",
+    "code": "from text_unidecode import unidecode\nresult = unidecode('Æsir Œuvre ß')",
+    "expected": "AEsir OEuvre ss",
+    "normalisation": "exact"
+  },
+  {
+    "id": "text-unidecode-09",
+    "question": "Using text-unidecode's unidecode function, transliterate the exact string containing a newline, \"line one\\nline two\". Give the resulting text with the newline preserved if the function preserves it.",
+    "function": "text_unidecode.unidecode",
+    "code": "from text_unidecode import unidecode\nresult = unidecode('line one\\nline two')",
+    "expected": "line one\nline two",
+    "normalisation": "exact"
+  },
+  {
+    "id": "text-unidecode-10",
+    "question": "Using text-unidecode's unidecode function, transliterate the exact string \"Привет, café! 你好\". Give the resulting text.",
+    "function": "text_unidecode.unidecode",
+    "code": "from text_unidecode import unidecode\nresult = unidecode('Привет, café! 你好')",
+    "expected": "Privet, cafe! Ni Hao ",
+    "normalisation": "exact"
+  }
+]

@@ -1,0 +1,82 @@
+[
+  {
+    "id": "pyphen-01",
+    "question": "Using Pyphen with the French dictionary `fr_FR`, what string does `inserted` return for the word `fromage`? Give the resulting string.",
+    "function": "pyphen.Pyphen.inserted",
+    "code": "import pyphen\ndictionary = pyphen.Pyphen(lang='fr_FR')\nresult = dictionary.inserted('fromage')",
+    "expected": "fro-mage",
+    "normalisation": "exact"
+  },
+  {
+    "id": "pyphen-02",
+    "question": "Using Pyphen with the Dutch dictionary `nl_NL`, what list of positions does `positions` return for `lettergrepen`? Answer with the list of integers.",
+    "function": "pyphen.Pyphen.positions",
+    "code": "import pyphen\ndictionary = pyphen.Pyphen(lang='nl_NL')\nresult = dictionary.positions('lettergrepen')",
+    "expected": "[3, 6, 9]",
+    "normalisation": "json"
+  },
+  {
+    "id": "pyphen-03",
+    "question": "Using Pyphen with the Dutch dictionary `nl_NL`, list every pair returned by `iterate` for `Amsterdam` in the order returned. Answer as a JSON array of two-element arrays.",
+    "function": "pyphen.Pyphen.iterate",
+    "code": "import pyphen\ndictionary = pyphen.Pyphen(lang='nl_NL')\nresult = list(dictionary.iterate('Amsterdam'))",
+    "expected": "[[\"Amster\", \"dam\"], [\"Am\", \"sterdam\"]]",
+    "normalisation": "json"
+  },
+  {
+    "id": "pyphen-04",
+    "question": "Using Pyphen with the Dutch dictionary `nl_NL`, what tuple does `wrap` return for the word `autobandventieldopje` at width 11? Answer with the tuple.",
+    "function": "pyphen.Pyphen.wrap",
+    "code": "import pyphen\ndictionary = pyphen.Pyphen(lang='nl_NL')\nresult = dictionary.wrap('autobandventieldopje', 11)",
+    "expected": "('autoband-', 'ventieldopje')",
+    "normalisation": "exact"
+  },
+  {
+    "id": "pyphen-05",
+    "question": "Using Pyphen with the Dutch dictionary `nl_NL`, what string does `inserted` return for `lettergrepen` when its `hyphen` option is the plus sign (`+`)? Give the resulting string.",
+    "function": "pyphen.Pyphen.inserted",
+    "code": "import pyphen\ndictionary = pyphen.Pyphen(lang='nl_NL')\nresult = dictionary.inserted('lettergrepen', hyphen='+')",
+    "expected": "let+ter+gre+pen",
+    "normalisation": "exact"
+  },
+  {
+    "id": "pyphen-06",
+    "question": "Using Pyphen with the Dutch dictionary `nl_NL`, what tuple does `wrap` return for `autobandventieldopje` at width 11 when the `hyphen` option is the tilde (`~`)? Answer with the tuple.",
+    "function": "pyphen.Pyphen.wrap",
+    "code": "import pyphen\ndictionary = pyphen.Pyphen(lang='nl_NL')\nresult = dictionary.wrap('autobandventieldopje', 11, hyphen='~')",
+    "expected": "('autoband~', 'ventieldopje')",
+    "normalisation": "exact"
+  },
+  {
+    "id": "pyphen-07",
+    "question": "Using Pyphen with the English (United States) dictionary `en_US` and minimum left and right lengths both set to 3, what list of positions does `positions` return for `hyphenation`? Answer with the list of integers.",
+    "function": "pyphen.Pyphen.positions",
+    "code": "import pyphen\ndictionary = pyphen.Pyphen(lang='en_US', left=3, right=3)\nresult = dictionary.positions('hyphenation')",
+    "expected": "[6]",
+    "normalisation": "json"
+  },
+  {
+    "id": "pyphen-08",
+    "question": "What language does `pyphen.language_fallback` return for the requested language code `nl_NL_variant1`? Answer with the code only.",
+    "function": "pyphen.language_fallback",
+    "code": "import pyphen\nresult = pyphen.language_fallback('nl_NL_variant1')",
+    "expected": "nl_NL",
+    "normalisation": "exact"
+  },
+  {
+    "id": "pyphen-09",
+    "question": "Is `nl_NL` a key in `pyphen.LANGUAGES`? Answer `true` or `false`.",
+    "function": "pyphen.LANGUAGES",
+    "code": "import pyphen\nresult = 'nl_NL' in pyphen.LANGUAGES",
+    "expected": "true",
+    "normalisation": "json"
+  },
+  {
+    "id": "pyphen-10",
+    "question": "Using Pyphen with the French dictionary `fr_FR`, what string does `inserted` return for the word `fromage` when the `hyphen` option is the asterisk (`*`)? Give the resulting string.",
+    "function": "pyphen.Pyphen.inserted",
+    "code": "import pyphen\ndictionary = pyphen.Pyphen(lang='fr_FR')\nresult = dictionary.inserted('fromage', hyphen='*')",
+    "expected": "fro*mage",
+    "normalisation": "exact"
+  }
+]

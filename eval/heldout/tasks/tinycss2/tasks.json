@@ -1,0 +1,82 @@
+[
+  {
+    "id": "tinycss2-01",
+    "question": "Using tinycss2.parse_stylesheet, parse the CSS text `/*note*/ a { color: red }` with skip_comments=True and skip_whitespace=True. Give the number of top-level nodes returned.",
+    "function": "tinycss2.parse_stylesheet",
+    "code": "import tinycss2\nnodes = tinycss2.parse_stylesheet('/*note*/ a { color: red }', skip_comments=True, skip_whitespace=True)\nresult = len(nodes)",
+    "expected": "1",
+    "normalisation": "exact"
+  },
+  {
+    "id": "tinycss2-02",
+    "question": "Using tinycss2.parse_stylesheet_bytes, parse the bytes for `a { color: red }` with environment_encoding='utf-8'. Give the serialized CSS of the first returned rule.",
+    "function": "tinycss2.parse_stylesheet_bytes",
+    "code": "import tinycss2\nnodes, encoding = tinycss2.parse_stylesheet_bytes(b'a { color: red }', environment_encoding='utf-8')\nresult = nodes[0].serialize()",
+    "expected": "a { color: red }",
+    "normalisation": "exact"
+  },
+  {
+    "id": "tinycss2-03",
+    "question": "Using tinycss2.parse_one_rule, parse `@media screen { a { color: red } }`. Give the node type name of the returned rule.",
+    "function": "tinycss2.parse_one_rule",
+    "code": "import tinycss2\nnode = tinycss2.parse_one_rule('@media screen { a { color: red } }')\nresult = node.type",
+    "expected": "at-rule",
+    "normalisation": "exact"
+  },
+  {
+    "id": "tinycss2-04",
+    "question": "Using tinycss2.parse_blocks_contents, parse `color: red; width: 2px` with skip_whitespace=True. Give the declaration names in order as a JSON array.",
+    "function": "tinycss2.parse_blocks_contents",
+    "code": "import tinycss2\nitems = tinycss2.parse_blocks_contents('color: red; width: 2px', skip_whitespace=True)\nresult = [item.name for item in items if item.type == 'declaration']",
+    "expected": "[\"color\", \"width\"]",
+    "normalisation": "json"
+  },
+  {
+    "id": "tinycss2-05",
+    "question": "Using tinycss2.parse_declaration_list, parse `/*x*/ color: red;` with skip_comments=True and skip_whitespace=True. Give the number of returned nodes.",
+    "function": "tinycss2.parse_declaration_list",
+    "code": "import tinycss2\nitems = tinycss2.parse_declaration_list('/*x*/ color: red;', skip_comments=True, skip_whitespace=True)\nresult = len(items)",
+    "expected": "1",
+    "normalisation": "exact"
+  },
+  {
+    "id": "tinycss2-06",
+    "question": "Using tinycss2.parse_one_declaration, parse `margin: 1px !important`. Give the declaration's name followed by a colon and a space and then its important flag as lowercase true or false.",
+    "function": "tinycss2.parse_one_declaration",
+    "code": "import tinycss2\nnode = tinycss2.parse_one_declaration('margin: 1px !important')\nresult = f'{node.name}: {str(node.important).lower()}'",
+    "expected": "margin: true",
+    "normalisation": "exact"
+  },
+  {
+    "id": "tinycss2-07",
+    "question": "Using tinycss2.parse_component_value_list, parse `red 12px` with skip_comments=True. Give the type names of the returned tokens in order as a JSON array.",
+    "function": "tinycss2.parse_component_value_list",
+    "code": "import tinycss2\ntokens = tinycss2.parse_component_value_list('red 12px', skip_comments=True)\nresult = [token.type for token in tokens]",
+    "expected": "[\"ident\", \"whitespace\", \"dimension\"]",
+    "normalisation": "json"
+  },
+  {
+    "id": "tinycss2-08",
+    "question": "Using tinycss2.serialize_identifier, serialize the identifier string `hello world`. Give the resulting CSS text.",
+    "function": "tinycss2.serialize_identifier",
+    "code": "import tinycss2\nresult = tinycss2.serialize_identifier('hello world')",
+    "expected": "hello\\ world",
+    "normalisation": "exact"
+  },
+  {
+    "id": "tinycss2-09",
+    "question": "Using tinycss2.color3.parse_color, parse the CSS color `red`. Give the red, green, blue, and alpha channel values in that order as a JSON array.",
+    "function": "tinycss2.color3.parse_color",
+    "code": "from tinycss2.color3 import parse_color\ncolor = parse_color('red')\nresult = [color.red, color.green, color.blue, color.alpha]",
+    "expected": "[1.0, 0.0, 0.0, 1.0]",
+    "normalisation": "json"
+  },
+  {
+    "id": "tinycss2-10",
+    "question": "Using tinycss2.nth.parse_nth, parse the An+B expression `odd`. Give the returned coefficients as a JSON array.",
+    "function": "tinycss2.nth.parse_nth",
+    "code": "from tinycss2.nth import parse_nth\nresult = list(parse_nth('odd'))",
+    "expected": "[2, 1]",
+    "normalisation": "json"
+  }
+]

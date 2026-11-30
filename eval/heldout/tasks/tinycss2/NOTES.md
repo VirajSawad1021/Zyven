@@ -1,0 +1,1 @@
+Covered stylesheet and byte stylesheet parsing, one-rule parsing, block and declaration parsing, component-value parsing, identifier serialization, CSS Color 3 parsing, and An+B parsing. No tasks were dropped; the selected inputs produce deterministic answers using the installed library.

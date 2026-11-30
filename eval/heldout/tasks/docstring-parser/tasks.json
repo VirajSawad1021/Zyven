@@ -1,0 +1,82 @@
+[
+  {
+    "id": "docstring-parser-01",
+    "question": "What is the short description parsed by docstring-parser from this reStructuredText docstring? Give the description exactly.",
+    "function": "docstring_parser.parse",
+    "code": "import docstring_parser\ndoc = docstring_parser.parse('A concise summary.\\n\\n:param x: input value', style=docstring_parser.DocstringStyle.REST)\nresult = doc.short_description",
+    "expected": "A concise summary.",
+    "normalisation": "exact"
+  },
+  {
+    "id": "docstring-parser-02",
+    "question": "In this reStructuredText docstring, what type name does docstring-parser assign to the parameter named `count`? Answer with the type name only.",
+    "function": "docstring_parser.parse",
+    "code": "import docstring_parser\ndoc = docstring_parser.parse(':param int count: number of items', style=docstring_parser.DocstringStyle.REST)\nresult = next(p.type_name for p in doc.params if p.arg_name == 'count')",
+    "expected": "int",
+    "normalisation": "strip"
+  },
+  {
+    "id": "docstring-parser-03",
+    "question": "In this Google-style docstring, what is the description of the parameter `path`? Give the description exactly.",
+    "function": "docstring_parser.parse",
+    "code": "import docstring_parser\ndoc = docstring_parser.parse('Load a file.\\n\\nArgs:\\n    path (str): filesystem location\\n', style=docstring_parser.DocstringStyle.GOOGLE)\nresult = next(p.description for p in doc.params if p.arg_name == 'path')",
+    "expected": "filesystem location",
+    "normalisation": "exact"
+  },
+  {
+    "id": "docstring-parser-04",
+    "question": "In this Google-style docstring, what return type name is parsed? Answer with the type name only.",
+    "function": "docstring_parser.parse",
+    "code": "import docstring_parser\ndoc = docstring_parser.parse('Check a value.\\n\\nReturns:\\n    bool: whether it is valid', style=docstring_parser.DocstringStyle.GOOGLE)\nresult = doc.returns.type_name",
+    "expected": "bool",
+    "normalisation": "strip"
+  },
+  {
+    "id": "docstring-parser-05",
+    "question": "For the NumPy-style parameter declaration `count : int, optional`, does docstring-parser mark the parameter optional? Answer `true` or `false`.",
+    "function": "docstring_parser.parse",
+    "code": "import docstring_parser\ndoc = docstring_parser.parse('Process items.\\n\\nParameters\\n----------\\ncount : int, optional\\n    number of items', style=docstring_parser.DocstringStyle.NUMPYDOC)\nresult = str(doc.params[0].is_optional).lower()",
+    "expected": "true",
+    "normalisation": "exact"
+  },
+  {
+    "id": "docstring-parser-06",
+    "question": "In this NumPy-style docstring, what exception type is listed under Raises? Answer with the type name only.",
+    "function": "docstring_parser.parse",
+    "code": "import docstring_parser\ndoc = docstring_parser.parse('Process input.\\n\\nRaises\\n------\\nValueError\\n    if the input is invalid', style=docstring_parser.DocstringStyle.NUMPYDOC)\nresult = doc.raises[0].type_name",
+    "expected": "ValueError",
+    "normalisation": "strip"
+  },
+  {
+    "id": "docstring-parser-07",
+    "question": "In this Epydoc docstring, what type name is associated with parameter `name`? Answer with the type name only.",
+    "function": "docstring_parser.parse",
+    "code": "import docstring_parser\ndoc = docstring_parser.parse('@param name: user name\\n@type name: str', style=docstring_parser.DocstringStyle.EPYDOC)\nresult = next(p.type_name for p in doc.params if p.arg_name == 'name')",
+    "expected": "str",
+    "normalisation": "strip"
+  },
+  {
+    "id": "docstring-parser-08",
+    "question": "Use docstring-parser to render the parsed text `Summary.` and `:param x: value` in reStructuredText style. Give the full resulting docstring text exactly.",
+    "function": "docstring_parser.compose",
+    "code": "import docstring_parser\ndoc = docstring_parser.parse('Summary.\\n\\n:param x: value', style=docstring_parser.DocstringStyle.REST)\nresult = docstring_parser.compose(doc, style=docstring_parser.DocstringStyle.REST)",
+    "expected": "Summary.\n\n:param x: value",
+    "normalisation": "exact"
+  },
+  {
+    "id": "docstring-parser-09",
+    "question": "For the given function whose docstring is `Function summary.`, what short description does `parse_from_object` return when explicitly asked to parse reStructuredText? Give it exactly.",
+    "function": "docstring_parser.parse_from_object",
+    "code": "import docstring_parser\ndef sample():\n    'Function summary.'\ndoc = docstring_parser.parse_from_object(sample, style=docstring_parser.DocstringStyle.REST)\nresult = doc.short_description",
+    "expected": "Function summary.",
+    "normalisation": "exact"
+  },
+  {
+    "id": "docstring-parser-10",
+    "question": "A function `base` documents parameter `x` and a return value; `target` has parameter `x` but no docstring. Decorate `target` with `combine_docstrings(base, exclude=[DocstringReturns])`. What is the resulting `target.__doc__`? Give it exactly, preserving line breaks.",
+    "function": "docstring_parser.combine_docstrings",
+    "code": "import docstring_parser\ndef base(x):\n    ':param x: base value\\n:return: computed value'\n@docstring_parser.combine_docstrings(base, exclude=[docstring_parser.DocstringReturns])\ndef target(x):\n    pass\nresult = target.__doc__",
+    "expected": ":param x: base value",
+    "normalisation": "exact"
+  }
+]

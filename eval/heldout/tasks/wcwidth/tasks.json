@@ -1,0 +1,82 @@
+[
+  {
+    "id": "wcwidth-01",
+    "question": "Using wcwidth.wcwidth, what is the display width of the single character U+2640 (FEMALE SIGN) with the default options? Answer with the number only.",
+    "function": "wcwidth.wcwidth",
+    "code": "import wcwidth\nresult = wcwidth.wcwidth('\\u2640')",
+    "expected": "1",
+    "normalisation": "strip"
+  },
+  {
+    "id": "wcwidth-02",
+    "question": "Using wcwidth.wcswidth, what is the total display width of the string consisting of U+2640 followed by U+FE0F? Answer with the number only.",
+    "function": "wcwidth.wcswidth",
+    "code": "import wcwidth\nresult = wcwidth.wcswidth('\\u2640\\ufe0f')",
+    "expected": "2",
+    "normalisation": "strip"
+  },
+  {
+    "id": "wcwidth-03",
+    "question": "Using wcwidth.wcstwidth with term_program set to 'vte', what display width does the string U+2630 (TRIGRAM FOR HEAVEN) have? Answer with the number only.",
+    "function": "wcwidth.wcstwidth",
+    "code": "import wcwidth\nresult = wcwidth.wcstwidth('\\u2630', term_program='vte')",
+    "expected": "1",
+    "normalisation": "strip"
+  },
+  {
+    "id": "wcwidth-04",
+    "question": "Using wcwidth.width with tabsize set to 4, what display width is returned for a string containing only one tab character? Answer with the number only.",
+    "function": "wcwidth.width",
+    "code": "import wcwidth\nresult = wcwidth.width('\\t', tabsize=4)",
+    "expected": "4",
+    "normalisation": "strip"
+  },
+  {
+    "id": "wcwidth-05",
+    "question": "Using wcwidth.width with control_codes set to 'ignore', what display width is returned for the four-character string consisting of a tab, line feed, bell, and carriage return, in that order? Answer with the number only.",
+    "function": "wcwidth.width",
+    "code": "import wcwidth\nresult = wcwidth.width('\\t\\n\\a\\r', control_codes='ignore')",
+    "expected": "0",
+    "normalisation": "strip"
+  },
+  {
+    "id": "wcwidth-06",
+    "question": "Using wcwidth.iter_sequences, split the string ESC [ 31 m red ESC [ 0 m into its segments. Treat ESC as U+001B. Give the resulting list of [segment, is_escape_sequence] pairs as JSON.",
+    "function": "wcwidth.iter_sequences",
+    "code": "import wcwidth\nresult = list(wcwidth.iter_sequences('\\x1b[31mred\\x1b[0m'))",
+    "expected": "[[\"\\u001b[31m\", true], [\"red\", false], [\"\\u001b[0m\", true]]",
+    "normalisation": "json"
+  },
+  {
+    "id": "wcwidth-07",
+    "question": "Using wcwidth.iter_graphemes, split the text 'cafe' followed by U+0301 (COMBINING ACUTE ACCENT) into grapheme clusters. Give the resulting list of strings as JSON.",
+    "function": "wcwidth.iter_graphemes",
+    "code": "import wcwidth\nresult = list(wcwidth.iter_graphemes('cafe\\u0301'))",
+    "expected": "[\"c\", \"a\", \"f\", \"é\"]",
+    "normalisation": "json"
+  },
+  {
+    "id": "wcwidth-08",
+    "question": "Using wcwidth.wrap, wrap the text 'hello world' to a display width of 5 with the default options. Give the resulting list of lines as JSON.",
+    "function": "wcwidth.wrap",
+    "code": "import wcwidth\nresult = wcwidth.wrap('hello world', 5)",
+    "expected": "[\"hello\", \"world\"]",
+    "normalisation": "json"
+  },
+  {
+    "id": "wcwidth-09",
+    "question": "Using wcwidth.clip with propagate_sgr set to false and fillchar set to '.', clip the text U+4E2D followed by U+6587 from display column 1 up to (but not including) column 5. Give the resulting string exactly.",
+    "function": "wcwidth.clip",
+    "code": "import wcwidth\nresult = wcwidth.clip('\\u4e2d\\u6587', 1, 5, fillchar='.', propagate_sgr=False)",
+    "expected": ".文",
+    "normalisation": "exact"
+  },
+  {
+    "id": "wcwidth-10",
+    "question": "Using wcwidth.strip_sequences, remove terminal escape sequences from the string ESC [ 31 m red ESC [ 0 m. Treat ESC as U+001B. Give the resulting text exactly.",
+    "function": "wcwidth.strip_sequences",
+    "code": "import wcwidth\nresult = wcwidth.strip_sequences('\\x1b[31mred\\x1b[0m')",
+    "expected": "red",
+    "normalisation": "exact"
+  }
+]

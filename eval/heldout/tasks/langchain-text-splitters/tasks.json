@@ -1,0 +1,82 @@
+[
+  {
+    "id": "langchain-text-splitters-01",
+    "question": "Using langchain-text-splitters CharacterTextSplitter, split the text `red|blue|green` on the separator `|` with chunk_size 7 and chunk_overlap 0. Give the resulting list of chunks as JSON.",
+    "function": "langchain_text_splitters.CharacterTextSplitter.split_text",
+    "code": "from langchain_text_splitters import CharacterTextSplitter\nsplitter = CharacterTextSplitter(separator='|', chunk_size=7, chunk_overlap=0)\nresult = splitter.split_text('red|blue|green')",
+    "expected": "[\"red\", \"blue\", \"green\"]",
+    "normalisation": "json"
+  },
+  {
+    "id": "langchain-text-splitters-02",
+    "question": "Using langchain-text-splitters RecursiveCharacterTextSplitter, split `alpha beta gamma delta` with separators set to a single space, keep_separator=False, chunk_size 10, and chunk_overlap 0. Give the resulting list of chunks as JSON.",
+    "function": "langchain_text_splitters.RecursiveCharacterTextSplitter.split_text",
+    "code": "from langchain_text_splitters import RecursiveCharacterTextSplitter\nsplitter = RecursiveCharacterTextSplitter(separators=[' '], keep_separator=False, chunk_size=10, chunk_overlap=0)\nresult = splitter.split_text('alpha beta gamma delta')",
+    "expected": "[\"alpha beta\", \"gamma\", \"delta\"]",
+    "normalisation": "json"
+  },
+  {
+    "id": "langchain-text-splitters-03",
+    "question": "Using MarkdownHeaderTextSplitter, split this Markdown: `# Fruit\nApples\n## Color\nGreen`. Configure headers `#` as `h1` and `##` as `h2`, and set strip_headers=False. Give a JSON array of objects with each document's page_content and metadata.",
+    "function": "langchain_text_splitters.MarkdownHeaderTextSplitter.split_text",
+    "code": "from langchain_text_splitters import MarkdownHeaderTextSplitter\nsplitter = MarkdownHeaderTextSplitter(headers_to_split_on=[('#', 'h1'), ('##', 'h2')], strip_headers=False)\ndocs = splitter.split_text('# Fruit\\nApples\\n## Color\\nGreen')\nresult = [{'page_content': d.page_content, 'metadata': d.metadata} for d in docs]",
+    "expected": "[{\"page_content\": \"# Fruit\\nApples\", \"metadata\": {\"h1\": \"Fruit\"}}, {\"page_content\": \"## Color\\nGreen\", \"metadata\": {\"h1\": \"Fruit\", \"h2\": \"Color\"}}]",
+    "normalisation": "json"
+  },
+  {
+    "id": "langchain-text-splitters-04",
+    "question": "Using MarkdownTextSplitter, split `# Title\n\nOne two three four five six.` with chunk_size 12 and chunk_overlap 2. Give the resulting list of chunks as JSON.",
+    "function": "langchain_text_splitters.MarkdownTextSplitter.split_text",
+    "code": "from langchain_text_splitters import MarkdownTextSplitter\nsplitter = MarkdownTextSplitter(chunk_size=12, chunk_overlap=2)\nresult = splitter.split_text('# Title\\n\\nOne two three four five six.')",
+    "expected": "[\"# Title\", \"One two\", \"three four\", \"five six.\"]",
+    "normalisation": "json"
+  },
+  {
+    "id": "langchain-text-splitters-05",
+    "question": "Using ExperimentalMarkdownSyntaxTextSplitter, split `# Guide\\nStart here.\\n## Next\\nContinue.` with headers `#` mapped to `section` and `##` mapped to `subsection`. Set strip_headers=False. Give a JSON array of objects with each document's page_content and metadata.",
+    "function": "langchain_text_splitters.ExperimentalMarkdownSyntaxTextSplitter.split_text",
+    "code": "from langchain_text_splitters import ExperimentalMarkdownSyntaxTextSplitter\nsplitter = ExperimentalMarkdownSyntaxTextSplitter(headers_to_split_on=[('#', 'section'), ('##', 'subsection')], strip_headers=False)\ndocs = splitter.split_text('# Guide\\nStart here.\\n## Next\\nContinue.')\nresult = [{'page_content': d.page_content, 'metadata': d.metadata} for d in docs]",
+    "expected": "[{\"page_content\": \"# Guide\\nStart here.\\n\", \"metadata\": {\"section\": \"Guide\"}}, {\"page_content\": \"## Next\\nContinue.\", \"metadata\": {\"section\": \"Guide\", \"subsection\": \"Next\"}}]",
+    "normalisation": "json"
+  },
+  {
+    "id": "langchain-text-splitters-06",
+    "question": "Using RecursiveJsonSplitter with max_chunk_size 20, split the JSON object `{'name': 'Ada', 'city': 'Oslo'}` into JSON-formatted chunks. Answer with the list of chunk strings as JSON.",
+    "function": "langchain_text_splitters.RecursiveJsonSplitter.split_text",
+    "code": "from langchain_text_splitters import RecursiveJsonSplitter\nsplitter = RecursiveJsonSplitter(max_chunk_size=20)\nresult = splitter.split_text({'name': 'Ada', 'city': 'Oslo'})",
+    "expected": "[\"{\\\"name\\\": \\\"Ada\\\", \\\"city\\\": \\\"Oslo\\\"}\"]",
+    "normalisation": "json"
+  },
+  {
+    "id": "langchain-text-splitters-07",
+    "question": "Using PythonCodeTextSplitter with chunk_size 30 and chunk_overlap 0, split the code `def add(a, b):\n    return a + b\n\ndef sub(a, b):\n    return a - b`. Give the resulting list of chunks as JSON.",
+    "function": "langchain_text_splitters.PythonCodeTextSplitter.split_text",
+    "code": "from langchain_text_splitters import PythonCodeTextSplitter\nsplitter = PythonCodeTextSplitter(chunk_size=30, chunk_overlap=0)\nresult = splitter.split_text('def add(a, b):\\n    return a + b\\n\\ndef sub(a, b):\\n    return a - b')",
+    "expected": "[\"def add(a, b):\", \"return a + b\", \"def sub(a, b):\", \"return a - b\"]",
+    "normalisation": "json"
+  },
+  {
+    "id": "langchain-text-splitters-08",
+    "question": "Using LatexTextSplitter with chunk_size 25 and chunk_overlap 0, split `\\section{A}\nFirst paragraph.\n\\section{B}\nSecond paragraph.` Give the resulting list of chunks as JSON.",
+    "function": "langchain_text_splitters.LatexTextSplitter.split_text",
+    "code": "from langchain_text_splitters import LatexTextSplitter\nsplitter = LatexTextSplitter(chunk_size=25, chunk_overlap=0)\nresult = splitter.split_text('\\\\section{A}\\nFirst paragraph.\\n\\\\section{B}\\nSecond paragraph.')",
+    "expected": "[\"\\\\section{A}\\nFirst\", \"paragraph.\\n\\\\section{B}\\nS\", \"econd\", \"paragraph.\"]",
+    "normalisation": "json"
+  },
+  {
+    "id": "langchain-text-splitters-09",
+    "question": "Use langchain-text-splitters split_text_on_tokens on `abcdefghij`. Define a tokenizer whose encode method returns the list of characters and whose decode method joins a list of characters. Set tokens_per_chunk to 4 and chunk_overlap to 1. Give the resulting list of chunks as JSON.",
+    "function": "langchain_text_splitters.split_text_on_tokens",
+    "code": "from langchain_text_splitters import Tokenizer, split_text_on_tokens\ndef encode(text):\n    return list(text)\ndef decode(tokens):\n    return ''.join(tokens)\ntokenizer = Tokenizer( chunk_overlap=1, tokens_per_chunk=4, decode=decode, encode=encode)\nresult = split_text_on_tokens(text='abcdefghij', tokenizer=tokenizer)",
+    "expected": "[\"abcd\", \"defg\", \"ghij\"]",
+    "normalisation": "json"
+  },
+  {
+    "id": "langchain-text-splitters-10",
+    "question": "Using CharacterTextSplitter with separator `|`, chunk_size 5, chunk_overlap 0, and add_start_index=True, create documents from the single text `cat|dog`. Give a JSON array containing each document's page_content and start_index metadata.",
+    "function": "langchain_text_splitters.TextSplitter.create_documents",
+    "code": "from langchain_text_splitters import CharacterTextSplitter\nsplitter = CharacterTextSplitter(separator='|', chunk_size=5, chunk_overlap=0, add_start_index=True)\ndocs = splitter.create_documents(['cat|dog'])\nresult = [{'page_content': d.page_content, 'start_index': d.metadata['start_index']} for d in docs]",
+    "expected": "[{\"page_content\": \"cat\", \"start_index\": 0}, {\"page_content\": \"dog\", \"start_index\": 4}]",
+    "normalisation": "json"
+  }
+]

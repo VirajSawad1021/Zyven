@@ -1,0 +1,82 @@
+[
+  {
+    "id": "ruamel-yaml-01",
+    "question": "Using ruamel.yaml's YAML().load(), load this YAML text: `name: Ada\nage: 37`. What is the value associated with the key `name`? Answer with the text only.",
+    "function": "ruamel.yaml.YAML.load",
+    "code": "from ruamel.yaml import YAML\nyaml = YAML()\nresult = yaml.load('name: Ada\\nage: 37')['name']",
+    "expected": "Ada",
+    "normalisation": "exact"
+  },
+  {
+    "id": "ruamel-yaml-02",
+    "question": "Using ruamel.yaml's YAML().dump(), serialize the Python mapping `{'name': 'Ada', 'age': 37}` to a string. Set `default_flow_style=True`. Give the resulting YAML text exactly, including punctuation.",
+    "function": "ruamel.yaml.YAML.dump",
+    "code": "from io import StringIO\nfrom ruamel.yaml import YAML\nyaml = YAML()\nyaml.default_flow_style = True\nstream = StringIO()\nyaml.dump({'name': 'Ada', 'age': 37}, stream)\nresult = stream.getvalue()",
+    "expected": "{name: Ada, age: 37}\n",
+    "normalisation": "strip"
+  },
+  {
+    "id": "ruamel-yaml-03",
+    "question": "Using ruamel.yaml's YAML().load_all(), load the complete text `---\n- red\n- blue\n---\n- green\n`. How many documents does it contain? Answer with the number only.",
+    "function": "ruamel.yaml.YAML.load_all",
+    "code": "from ruamel.yaml import YAML\nyaml = YAML()\nresult = len(list(yaml.load_all('---\\n- red\\n- blue\\n---\\n- green\\n'))) ",
+    "expected": "2",
+    "normalisation": "exact"
+  },
+  {
+    "id": "ruamel-yaml-04",
+    "question": "Using ruamel.yaml's YAML().scan(), scan the text `x: 1` and report the token class names in order, without the `Token` suffix. Separate names with commas and no spaces.",
+    "function": "ruamel.yaml.YAML.scan",
+    "code": "from ruamel.yaml import YAML\nyaml = YAML()\nresult = ','.join(type(token).__name__.removesuffix('Token') for token in yaml.scan('x: 1'))",
+    "expected": "StreamStart,BlockMappingStart,Key,Scalar,Value,Scalar,BlockEnd,StreamEnd",
+    "normalisation": "exact"
+  },
+  {
+    "id": "ruamel-yaml-05",
+    "question": "Using ruamel.yaml's YAML().compose(), compose the YAML text `- 4\n- 9\n`. What is the root node's tag? Answer with the tag string only.",
+    "function": "ruamel.yaml.YAML.compose",
+    "code": "from ruamel.yaml import YAML\nyaml = YAML()\nresult = yaml.compose('- 4\\n- 9\\n').tag",
+    "expected": "tag:yaml.org,2002:seq",
+    "normalisation": "exact"
+  },
+  {
+    "id": "ruamel-yaml-06",
+    "question": "Using ruamel.yaml's YAML().dump(), serialize the Python list `[1, 2]` with `default_flow_style=False`. Give the resulting YAML text exactly.",
+    "function": "ruamel.yaml.YAML.dump",
+    "code": "from io import StringIO\nfrom ruamel.yaml import YAML\nyaml = YAML()\nyaml.default_flow_style = False\nstream = StringIO()\nyaml.dump([1, 2], stream)\nresult = stream.getvalue()",
+    "expected": "- 1\n- 2\n",
+    "normalisation": "strip"
+  },
+  {
+    "id": "ruamel-yaml-07",
+    "question": "Using ruamel.yaml with `YAML(typ='safe')`, load the text `yes: true\ncount: 3\n`. What Python value is stored under `count`? Answer with the number only.",
+    "function": "ruamel.yaml.YAML (typ='safe').load",
+    "code": "from ruamel.yaml import YAML\nyaml = YAML(typ='safe')\nresult = yaml.load('yes: true\\ncount: 3\\n')['count']",
+    "expected": "3",
+    "normalisation": "exact"
+  },
+  {
+    "id": "ruamel-yaml-08",
+    "question": "Using ruamel.yaml's YAML().dump(), serialize the Python list `[1, 2]` after setting `indent(sequence=4, offset=2)`. Give the resulting YAML text exactly.",
+    "function": "ruamel.yaml.YAML.indent and YAML.dump",
+    "code": "from io import StringIO\nfrom ruamel.yaml import YAML\nyaml = YAML()\nyaml.indent(sequence=4, offset=2)\nstream = StringIO()\nyaml.dump([1, 2], stream)\nresult = stream.getvalue()",
+    "expected": "  - 1\n  - 2\n",
+    "normalisation": "strip"
+  },
+  {
+    "id": "ruamel-yaml-09",
+    "question": "Using ruamel.yaml's YAML().parse(), parse the text `a: 1\nb: 2\n`. How many parser events are produced? Answer with the number only.",
+    "function": "ruamel.yaml.YAML.parse",
+    "code": "from ruamel.yaml import YAML\nyaml = YAML()\nresult = len(list(yaml.parse('a: 1\\nb: 2\\n'))) ",
+    "expected": "10",
+    "normalisation": "exact"
+  },
+  {
+    "id": "ruamel-yaml-10",
+    "question": "Using ruamel.yaml's YAML().dump(), serialize the Python mapping `{'a': 1, 'b': 2}` with `default_flow_style=True` and `yaml.version=(1, 1)`. Give the resulting YAML text exactly.",
+    "function": "ruamel.yaml.YAML.dump with YAML.version",
+    "code": "from io import StringIO\nfrom ruamel.yaml import YAML\nyaml = YAML()\nyaml.default_flow_style = True\nyaml.version = (1, 1)\nstream = StringIO()\nyaml.dump({'a': 1, 'b': 2}, stream)\nresult = stream.getvalue()",
+    "expected": "%YAML 1.1\n--- {a: 1, b: 2}\n",
+    "normalisation": "strip"
+  }
+]

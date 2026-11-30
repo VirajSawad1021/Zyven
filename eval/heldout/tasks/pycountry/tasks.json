@@ -1,0 +1,82 @@
+[
+  {
+    "id": "pycountry-01",
+    "question": "Using pycountry, what is the alpha-3 code for the country whose alpha-2 code is PT? Answer with the code only.",
+    "function": "pycountry.countries.get",
+    "code": "import pycountry\nresult = pycountry.countries.get(alpha_2='PT').alpha_3",
+    "expected": "PRT",
+    "normalisation": "exact"
+  },
+  {
+    "id": "pycountry-02",
+    "question": "Using pycountry's country lookup, which country's alpha-2 code is returned for the input string '840'? Answer with the code only.",
+    "function": "pycountry.countries.lookup",
+    "code": "import pycountry\nresult = pycountry.countries.lookup('840').alpha_2",
+    "expected": "US",
+    "normalisation": "exact"
+  },
+  {
+    "id": "pycountry-03",
+    "question": "Using pycountry's fuzzy country search for the exact query 'England', give the alpha-2 code of the first country in the returned results.",
+    "function": "pycountry.countries.search_fuzzy",
+    "code": "import pycountry\nresult = pycountry.countries.search_fuzzy('England')[0].alpha_2",
+    "expected": "GB",
+    "normalisation": "exact"
+  },
+  {
+    "id": "pycountry-04",
+    "question": "Using pycountry, what is the alpha-4 code of the historic country whose alpha-3 code is SUN? Answer with the code only.",
+    "function": "pycountry.historic_countries.get",
+    "code": "import pycountry\nresult = pycountry.historic_countries.get(alpha_3='SUN').alpha_4",
+    "expected": "SUHH",
+    "normalisation": "exact"
+  },
+  {
+    "id": "pycountry-05",
+    "question": "Using pycountry's subdivisions database, what is the name of the parent subdivision of subdivision FR-01? Answer with the name only.",
+    "function": "pycountry.subdivisions.get",
+    "code": "import pycountry\nresult = pycountry.subdivisions.get(code='FR-01').parent.name",
+    "expected": "Auvergne-Rhône-Alpes",
+    "normalisation": "exact"
+  },
+  {
+    "id": "pycountry-06",
+    "question": "Using pycountry's subdivisions database with the country_code filter set to 'DE', how many subdivisions are returned? Answer with the number only.",
+    "function": "pycountry.subdivisions.get",
+    "code": "import pycountry\nresult = len(pycountry.subdivisions.get(country_code='DE'))",
+    "expected": "16",
+    "normalisation": "exact"
+  },
+  {
+    "id": "pycountry-07",
+    "question": "Using pycountry, what is the alpha-4 code for the script whose name is 'Latin'? Answer with the code only.",
+    "function": "pycountry.scripts.get",
+    "code": "import pycountry\nresult = pycountry.scripts.get(name='Latin').alpha_4",
+    "expected": "Latn",
+    "normalisation": "exact"
+  },
+  {
+    "id": "pycountry-08",
+    "question": "Using pycountry, what is the numeric code of the currency whose alpha-3 code is 'ARS'? Answer with the code only, preserving leading zeroes.",
+    "function": "pycountry.currencies.get",
+    "code": "import pycountry\nresult = pycountry.currencies.get(alpha_3='ARS').numeric",
+    "expected": "032",
+    "normalisation": "exact"
+  },
+  {
+    "id": "pycountry-09",
+    "question": "Using pycountry, what is the alpha-3 code for the language whose alpha-2 code is 'bn'? Answer with the code only.",
+    "function": "pycountry.languages.get",
+    "code": "import pycountry\nresult = pycountry.languages.get(alpha_2='bn').alpha_3",
+    "expected": "ben",
+    "normalisation": "exact"
+  },
+  {
+    "id": "pycountry-10",
+    "question": "Using pycountry's German ISO 3166-1 translation catalog, what is the German translation of 'Germany'? Give the translated name only.",
+    "function": "gettext.translation",
+    "code": "import gettext\nimport pycountry\nresult = gettext.translation('iso3166-1', pycountry.LOCALES_DIR, languages=['de']).gettext('Germany')",
+    "expected": "Deutschland",
+    "normalisation": "exact"
+  }
+]
