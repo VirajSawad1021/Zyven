@@ -165,6 +165,17 @@ export function Catalog({ repos }: { repos: CatalogRepo[] }) {
             <Reveal key={r.repo} delay={Math.min(i, 5) * 80}><Tile seed={r.repo} mark="pinned">
               <p className="text-[15px] font-semibold tracking-tight text-ink">{r.repo}</p>
               {r.note && <p className="mt-0.5 text-[13px] leading-relaxed text-body">{r.note}</p>}
+              {r.capabilities && r.capabilities.length > 0 && (
+                <div className="mt-2.5">
+                  <p className="mb-1 text-[11px] font-medium text-muted">Can compile</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {r.capabilities.slice(0, 4).map((c) => (
+                      <span key={c} className="rounded-md border border-line bg-panel px-1.5 py-0.5 text-[11.5px] text-body">{c}</span>
+                    ))}
+                    {r.capabilities.length > 4 && <span className="px-1 py-0.5 text-[11.5px] text-muted">+{r.capabilities.length - 4} more</span>}
+                  </div>
+                </div>
+              )}
               <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[12px] text-muted">
                 <Badge><Box className="h-3 w-3" /> {r.license}</Badge>
                 <span className="font-mono text-[11px]">@ {r.commit.slice(0, 7)}</span>

@@ -429,7 +429,9 @@ def create_app(env_path: Path | None = None, data_dir: Path | None = None,
     @app.get("/api/catalog")
     def catalog():
         b: Board = state["board"]
-        return [{"repo": r.name, "url": r.url, "commit": r.commit, "license": r.license, "note": r.note}
+        # capabilities: what the Scout or a reviewer proposed for this repository, so the page shows what can be learned
+        return [{"repo": r.name, "url": r.url, "commit": r.commit, "license": r.license, "note": r.note,
+                 "capabilities": [c.title for c in b.catalog.capabilities(r)]}
                 for r in b.catalog.repos]
 
     @app.get("/api/stats")

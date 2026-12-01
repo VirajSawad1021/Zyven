@@ -84,17 +84,29 @@ function AddConnection({ data, onAdded }: { data: Data; onAdded: () => void }) {
   return (
     <Card className="mb-5 p-4">
       <Eyebrow>Add a connection</Eyebrow>
-      <div className="mt-2.5 flex flex-wrap gap-2">
-        {data.templates.map((t) => {
-          const off = !t.oauth && t.kind === "stdio" && !data.stdio_allowed;
-          return (
-            <button key={t.id} onClick={() => pick(t)} title={off ? "Local commands are off. Set ZYVEN_ALLOW_STDIO_CONNECTORS=1 to allow them." : t.hint}
-              className={`rounded-xl border px-3 py-2 text-left text-[13px] ${tpl?.id === t.id ? "border-ink bg-ink text-white" : "border-line-strong bg-canvas hover:border-ink/40"} ${off ? "opacity-50" : ""}`}>
-              {t.label}{t.oauth && <span className="ml-1.5 text-[10px]">sign in</span>}{off && <span className="ml-1.5 text-[10px]">off</span>}
-            </button>
-          );
-        })}
-      </div>
+      {([
+        ["Sign in", "Hosted by the service itself; you sign in, no token to paste.", data.templates.filter((t) => t.oauth)],
+        ["Paste a URL", "Any MCP server on the web, with a key header if it needs one.", data.templates.filter((t) => !t.oauth && t.kind === "http")],
+        ["Runs on this machine", data.stdio_allowed ? "Started as a local command, with the keys you add."
+          : "Off by default, because these run a command on this computer. Start the board with ZYVEN_ALLOW_STDIO_CONNECTORS=1 to use them.",
+          data.templates.filter((t) => !t.oauth && t.kind === "stdio")],
+      ] as const).filter(([, , ts]) => ts.length > 0).map(([group, note, ts]) => {
+        const local = group === "Runs on this machine" && !data.stdio_allowed;
+        return (
+          <div key={group} className="mt-3 first-of-type:mt-2.5">
+            <p className="text-[12px] font-medium text-ink">{group}</p>
+            <p className={`mb-1.5 text-[11.5px] ${local ? "text-warn" : "text-muted"}`}>{note}</p>
+            <div className="flex flex-wrap gap-2">
+              {ts.map((t) => (
+                <button key={t.id} onClick={() => pick(t)} title={t.hint} disabled={local} aria-disabled={local}
+                  className={`rounded-xl border px-3 py-2 text-left text-[13px] transition-colors ${tpl?.id === t.id ? "border-ink bg-ink text-white" : "border-line-strong bg-canvas hover:border-ink/40"} ${local ? "cursor-not-allowed border-dashed text-muted hover:border-line-strong" : ""}`}>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      })}
       {tpl && (
         <div className="mt-3">
           <p className="mb-2.5 text-[12px] text-body">{tpl.hint}</p>

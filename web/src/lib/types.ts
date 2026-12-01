@@ -37,6 +37,7 @@ export interface CatalogRepo {
   commit: string;
   license: string;
   note: string;
+  capabilities?: string[];  // what can be compiled from it (Scout proposals and reviewer-curated entries)
 }
 
 export interface StatsCard {

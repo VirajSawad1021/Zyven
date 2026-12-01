@@ -13,10 +13,10 @@ function RepoCard({ repo, active, onClick }: { repo: ExploreRepo; active: boolea
   const share = repo.analyzed && repo.symbols ? (repo.mcp_able ?? 0) / repo.symbols : 0;
   return (
     <button onClick={onClick}
-      className={`group min-w-[180px] flex-1 rounded-[10px] border p-3.5 text-left transition-all ${
+      className={`group min-w-0 rounded-[10px] border p-3.5 text-left transition-all ${
         active ? "border-ink bg-accent-soft text-ink shadow-[0_0_0_1px_var(--color-ink)]" : "border-line bg-canvas text-ink hover:-translate-y-px hover:border-line-strong hover:shadow-[0_12px_28px_-18px_rgba(27,25,21,0.28)]"}`}>
       <p className="flex items-center justify-between gap-2 text-[13.5px] font-semibold">
-        {repo.repo}
+        <span className="min-w-0 truncate">{repo.repo}</span>
         {running ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : repo.analyzed ? <span className="h-1.5 w-1.5 rounded-full bg-good" /> : null}
       </p>
       <p className="mt-0.5 text-[11.5px] text-muted">
@@ -205,9 +205,9 @@ export function Explorer() {
         sub="What could this repository become? Static analysis only, nothing executed: how much of a repository looks like it could become MCP tools, how its modules connect, and which parts a catalog capability already covers."
       />
 
-      <div className="-mx-1 mb-5 flex gap-2.5 overflow-x-auto px-1 pb-2 pt-1 [scrollbar-width:none]">
+      <div className="mb-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
         {repos === null
-          ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[92px] min-w-[180px] flex-1" />)
+          ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[72px]" />)
           : repos.map((r) => <RepoCard key={r.repo} repo={r} active={r.repo === sel} onClick={() => setSel(r.repo)} />)}
       </div>
 
