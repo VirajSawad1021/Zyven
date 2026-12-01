@@ -57,12 +57,16 @@ def compile_capability(
     run_upstream: bool = True,
     roles: dict[str, ModelProvider] | None = None,
     allow_hosts: list[str] | None = None,
+    require_differential: bool = False,
 ) -> CompileResult:
     """`provider` serves every role unless `roles` names another one for "architect", "compiler", "tester" or
     "repair" (for example a coding agent compiles and a chat model from another vendor writes the tests).
 
     `allow_hosts` is set by a human reviewer, never by a model: the skill may reach only these hosts, through the
-    egress proxy, in every gate and later at run time (recorded in provenance as network_hosts)."""
+    egress proxy, in every gate and later at run time (recorded in provenance as network_hosts).
+
+    `require_differential`: a skill is verified only if the differential gate ran and passed (the board sets it, so
+    a skill an agent loads on its own is always one that was compared with the library)."""
     def verify(*args, **kw):  # every verification under the reviewer's allowlist, if there is one
         if not allow_hosts:
             return _verify(*args, **kw)
@@ -107,6 +111,14 @@ def compile_capability(
         emit("tester.not_independent",
              detail=f"the Tester is the {provenance['tester_independence']} as the Compiler; a misreading they share "
                     "can pass the differential gate (give --tester a model from another family to reduce that)")
+
+    # Every gate after the policy check runs in Docker. Without it each gate fails, and the repair loop would spend
+    # model calls "fixing" tools that are fine; stop before the first model call and say what to do.
+    from zyven.sandbox.runner import docker_problem
+    why = docker_problem()
+    if why:
+        name = spec.name if spec else candidate.name if candidate else "capability"
+        return _failed(emit, events, started, f"sandbox: {why}", name, skills_root, spec)
 
     if spec is None:
         assert candidate is not None, "need a candidate or a spec"
@@ -209,6 +221,14 @@ def compile_capability(
                 (skill_dir / "capability.json").write_text(spec.model_dump_json(indent=1), encoding="utf-8")
 
     verified = bool(report and report.passed)
+    report_dict = report.to_dict() if report else {}
+    if verified and require_differential and not any(g.name == "differential" and g.passed for g in report.gates):
+        # The other gates prove the tool runs; only the differential gate proves it answers what the library answers.
+        verified = False
+        report_dict = {**report_dict, "passed": False,
+                       "not_verified_because": "the differential gate did not run (no differential tests)"}
+        emit("differential.missing", detail="no differential tests ran, so the tools were never compared with the "
+                                            "library; not verified")
     seconds = round(time.monotonic() - started, 1)
     (skill_dir / "adapter-code.json").write_text(code.model_dump_json(indent=1), encoding="utf-8")
     providers = list({id(by(r)): by(r) for r in ROLE_NAMES}.values())  # a provider doing several roles counts once
@@ -227,8 +247,8 @@ def compile_capability(
            if any(p.stats.cost_usd for p in providers) else {}),
         "lint_warnings": len(lint_interface(spec, a)),  # interface lint warnings on the final spec; use to track quality
     }, indent=1), encoding="utf-8")
-    (skill_dir / "validation-report.json").write_text(json.dumps(report.to_dict() if report else {}, indent=1,
-                                                                 ensure_ascii=False), encoding="utf-8")
+    (skill_dir / "validation-report.json").write_text(json.dumps(report_dict, indent=1, ensure_ascii=False),
+                                                      encoding="utf-8")
     (skill_dir / "events.json").write_text(json.dumps(events, indent=1, ensure_ascii=False), encoding="utf-8")
     emit("done", detail=f"{'VERIFIED' if verified else 'NOT VERIFIED'} after {attempt} attempt(s) in {seconds}s"
          + (f" ({len(spec.tools)} tools; dropped unverifiable: {', '.join(dropped)})" if dropped else ""),

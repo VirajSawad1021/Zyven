@@ -5,7 +5,32 @@
       "url": "https://github.com/opensource-nepal/py-nepali",
       "commit": "3ff19477150ea597d6ce2e9d3dce62e6cf0065e6",
       "license": "MIT",
-      "note": "Nepali dates (Bikram Sambat), numbers, phone numbers, locations, timezone"
+      "note": "Nepali dates (Bikram Sambat), numbers, phone numbers, locations, timezone",
+      "curated": [
+        {
+          "name": "nepali_date_conversion",
+          "title": "Nepali Calendar Conversion and Parsing",
+          "description": "Convert between Gregorian (AD) and Bikram Sambat (BS / Nepali) calendar dates, parse Nepali date-time strings, and humanize relative Nepali datetimes.",
+          "entry_points": [
+            "nepali.date_converter.NepaliDateConverter.english_to_nepali",
+            "nepali.date_converter.NepaliDateConverter.nepali_to_english",
+            "nepali.datetime.parser._parser.parse",
+            "nepali.datetime._humanize.nepalihumanize"
+          ]
+        },
+        {
+          "name": "nepali_phone_number_parsing",
+          "title": "Nepali Phone Number Validation and Parsing",
+          "description": "Validate Nepali mobile and landline telephone numbers, extract telecom operator details, area codes, and normalize standard format strings.",
+          "entry_points": [
+            "nepali.phone_number.is_valid",
+            "nepali.phone_number.is_mobile_number",
+            "nepali.phone_number.is_landline_number",
+            "nepali.phone_number.parse",
+            "nepali.phone_number.get_exact_number"
+          ]
+        }
+      ]
     },
     {
       "name": "python-stdnum",
@@ -36,21 +61,78 @@
       "url": "https://github.com/dralshehri/hijridate",
       "commit": "f6f0f4f69da8e58dc65179213822ef7b83a77dcd",
       "license": "MIT",
-      "note": "Islamic (Hijri) calendar: Umm al-Qura Hijri <-> Gregorian conversion, month names, weekdays"
+      "note": "Islamic (Hijri) calendar: Umm al-Qura Hijri <-> Gregorian conversion, month names, weekdays",
+      "curated": [
+        {
+          "name": "hijri_gregorian_conversion",
+          "title": "Hijri and Gregorian Calendar Conversion",
+          "description": "Convert dates between the Islamic lunar Hijri calendar and Gregorian calendar, format Hijri dates, compute Hijri month/year lengths, and inspect Hijri date properties.",
+          "entry_points": [
+            "hijridate.convert.Hijri",
+            "hijridate.convert.Gregorian"
+          ]
+        }
+      ]
     },
     {
       "name": "pyluach",
       "url": "https://github.com/simlist/pyluach",
       "commit": "c1ffe4265f25ab7f5d850f4720111470f27e7ce5",
       "license": "MIT",
-      "note": "Hebrew calendar: Hebrew <-> Gregorian dates, Jewish holidays, weekly Torah portions"
+      "note": "Hebrew calendar: Hebrew <-> Gregorian dates, Jewish holidays, weekly Torah portions",
+      "curated": [
+        {
+          "name": "hebrew_date_conversion",
+          "title": "Hebrew and Gregorian Date Conversion",
+          "description": "Convert dates between the Gregorian calendar, Hebrew calendar, and Julian Day numbers, and perform date arithmetic.",
+          "entry_points": [
+            "pyluach.dates.HebrewDate",
+            "pyluach.dates.GregorianDate",
+            "pyluach.dates.JulianDay"
+          ]
+        },
+        {
+          "name": "jewish_holidays_and_fasts",
+          "title": "Jewish Holidays and Fast Days Lookup",
+          "description": "Determine Jewish holidays, festivals, fast days, and special calendar events for any date in English or Hebrew.",
+          "entry_points": [
+            "pyluach.hebrewcal.holiday",
+            "pyluach.hebrewcal.festival",
+            "pyluach.hebrewcal.fast_day"
+          ]
+        }
+      ]
     },
     {
       "name": "phonenumbers",
       "url": "https://github.com/daviddrysdale/python-phonenumbers",
       "commit": "e92147091eca7db103f35cb4daed85376ab79328",
       "license": "Apache-2.0",
-      "note": "Global phone numbers (port of Google's libphonenumber): parse, validate, format, region, number type, carrier"
+      "note": "Global phone numbers (port of Google's libphonenumber): parse, validate, format, region, number type, carrier",
+      "curated": [
+        {
+          "name": "phone_number_parsing_and_validation",
+          "title": "Phone Number Parsing and Validation",
+          "description": "Parses phone number strings into structured objects and validates their existence, format, and type (e.g., mobile, fixed-line) according to international standards.",
+          "entry_points": [
+            "phonenumbers.phonenumberutil.parse",
+            "phonenumbers.phonenumberutil.is_valid_number",
+            "phonenumbers.phonenumberutil.is_possible_number",
+            "phonenumbers.phonenumberutil.number_type",
+            "phonenumbers.phonenumberutil.region_code_for_number"
+          ]
+        },
+        {
+          "name": "phone_number_formatting",
+          "title": "Phone Number Formatting",
+          "description": "Formats phone numbers into various standardized representations, such as international, national, or E.164 formats.",
+          "entry_points": [
+            "phonenumbers.phonenumberutil.format_number",
+            "phonenumbers.phonenumberutil.format_national_number_with_carrier_code",
+            "phonenumbers.phonenumberutil.format_out_of_country_calling_number"
+          ]
+        }
+      ]
     },
     {
       "name": "sympy",
@@ -91,7 +173,10 @@
             "packaging.specifiers.SpecifierSet",
             "packaging.utils.canonicalize_name"
           ],
-          "tests": ["tests/test_specifiers.py", "tests/test_utils.py"]
+          "tests": [
+            "tests/test_specifiers.py",
+            "tests/test_utils.py"
+          ]
         }
       ]
     },
