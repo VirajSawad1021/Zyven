@@ -168,6 +168,12 @@ build, and installs without a clone.
   the skill's egress proxy with it. That covers the board's agent, the hub and `zyven mcp`.
 
 ### Changed
+- **New look for the board and the site.** A sticky top bar with one pill navigation (counts on Tasks and Skills),
+  search and a Ctrl K command palette; warm paper, ink-only chrome, hairlines and small radii; short page titles with a
+  painted cover that moves only a little. Control has a board view (Queued, Running, Needs you, Done) next to the
+  conversation view; Catalog shows what each repository can compile; Connections groups its templates by how they
+  connect. The landing page leads with any well-tested library, from calculus and graph search to calendars.
+- **New logo: the split Z.** A solid Z cut into three plates, in one colour; the favicon follows the browser's theme.
 - **Connection secrets are encrypted, with the key in the system keychain.** API keys and OAuth tokens move from a
   plain `connection-secrets.json` into `connection-secrets.enc` (Fernet), whose 44-character key lives in Windows
   Credential Manager, the macOS Keychain or the Linux Secret Service. The keychain cannot hold the tokens themselves:

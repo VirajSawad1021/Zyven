@@ -4,35 +4,28 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Fades content up once when it scrolls into view (InstaJob Reveal). Respects reduced motion. */
+/** A short entrance (4px rise, 420ms). The content is visible from the first frame: the animation starts from a
+ * near-visible state, so a thumbnail, a background tab or a reduced-motion user always sees the whole page. */
 export function Reveal({ children, delay = 0, className = "" }: { children: ReactNode; delay?: number; className?: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    // Reduced motion needs no branch here: the global CSS rule makes the transition instant.
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (e.isIntersecting) {
-          setShown(true);
-          io.disconnect();
-        }
-      },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.12 },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
   return (
-    <div
-      ref={ref}
-      style={{ transitionDelay: `${delay}ms` }}
-      className={`transition-all duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${shown ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"} ${className}`}
-    >
+    <div style={{ animationDelay: `${Math.min(delay, 240)}ms` }} className={`animate-page ${className}`}>
       {children}
     </div>
   );
+}
+
+/** Glides into place when it scrolls into view (transform only: the content is readable the whole time). */
+export function ScrollReveal({ children, delay = 0, className = "" }: { children: ReactNode; delay?: number; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (reducedMotion() || typeof IntersectionObserver === "undefined") { el.classList.add("in"); return; }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { el.classList.add("in"); io.disconnect(); } }, { rootMargin: "0px 0px -8% 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return <div ref={ref} style={{ transitionDelay: `${Math.min(delay, 360)}ms` }} className={`reveal ${className}`}>{children}</div>;
 }
 
 /** Shows the true number at all times; when it scrolls into view it counts up to it (eased), and later
@@ -132,7 +125,7 @@ export function Stars({ seed = "z", count = 9, className = "", from = 4, to = 96
   );
 }
 
-/** The slowly drifting orb painting, as a background layer (InstaJob final CTA). */
+/** The slowly drifting orb painting, as a background layer. */
 export function DriftingOrb({ className = "" }: { className?: string }) {
   return (
     <div

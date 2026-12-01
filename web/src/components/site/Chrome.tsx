@@ -74,7 +74,7 @@ export function SiteFooter() {
           <div>
             <Logo />
             <p className="mt-4 max-w-xs text-[14px] leading-relaxed text-body">
-              An agent that compiles open-source code into verified tools when it needs them, and keeps only the ones that pass every gate.
+              Compiles open-source code into verified MCP tools when an agent needs them, and checks the MCP servers you did not build.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
@@ -95,8 +95,8 @@ export function SiteFooter() {
           </div>
         </div>
         <div className="mt-16 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6 text-[12px] text-muted">
-          <span>Zyven · open source · Frogtoberfest 2026 by Leapfrog</span>
-          <span>Open-weight models only · MCP · Docker sandbox</span>
+          <span>Zyven · open source, MIT · winner, Frogtoberfest 2026</span>
+          <span>Any model · MCP · Docker sandbox · runs on your machine</span>
         </div>
       </div>
     </footer>

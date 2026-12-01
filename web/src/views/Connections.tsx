@@ -51,7 +51,7 @@ function VerifyPanel({ v, override }: { v: Verify; override?: boolean }) {
 interface Template { id: string; label: string; kind: "http" | "stdio"; oauth?: boolean; hint: string; url: string; command: string; args: string[]; secrets: string[] }
 interface Data { connections: Conn[]; templates: Template[]; stdio_allowed: boolean }
 
-const input = "w-full rounded-xl border border-line-strong/80 bg-white px-3 py-2 text-[13px] text-ink placeholder:text-[#aaa79f] focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink";
+const input = "w-full rounded-xl border border-line-strong/80 bg-canvas px-3 py-2 text-[13px] text-ink placeholder:text-[#aaa79f] focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink";
 
 function AddConnection({ data, onAdded }: { data: Data; onAdded: () => void }) {
   const [tpl, setTpl] = useState<Template | null>(null);
@@ -84,21 +84,33 @@ function AddConnection({ data, onAdded }: { data: Data; onAdded: () => void }) {
   return (
     <Card className="mb-5 p-4">
       <Eyebrow>Add a connection</Eyebrow>
-      <div className="mt-2.5 flex flex-wrap gap-2">
-        {data.templates.map((t) => {
-          const off = !t.oauth && t.kind === "stdio" && !data.stdio_allowed;
-          return (
-            <button key={t.id} onClick={() => pick(t)} title={off ? "Local commands are off. Set ZYVEN_ALLOW_STDIO_CONNECTORS=1 to allow them." : t.hint}
-              className={`rounded-xl border px-3 py-2 text-left text-[13px] ${tpl?.id === t.id ? "border-ink bg-ink text-white" : "border-line-strong bg-white hover:border-ink/40"} ${off ? "opacity-50" : ""}`}>
-              {t.label}{t.oauth && <span className="ml-1.5 text-[10px]">sign in</span>}{off && <span className="ml-1.5 text-[10px]">off</span>}
-            </button>
-          );
-        })}
-      </div>
+      {([
+        ["Sign in", "Hosted by the service itself; you sign in, no token to paste.", data.templates.filter((t) => t.oauth)],
+        ["Paste a URL", "Any MCP server on the web, with a key header if it needs one.", data.templates.filter((t) => !t.oauth && t.kind === "http")],
+        ["Runs on this machine", data.stdio_allowed ? "Started as a local command, with the keys you add."
+          : "Off by default, because these run a command on this computer. Start the board with ZYVEN_ALLOW_STDIO_CONNECTORS=1 to use them.",
+          data.templates.filter((t) => !t.oauth && t.kind === "stdio")],
+      ] as const).filter(([, , ts]) => ts.length > 0).map(([group, note, ts]) => {
+        const local = group === "Runs on this machine" && !data.stdio_allowed;
+        return (
+          <div key={group} className="mt-3 first-of-type:mt-2.5">
+            <p className="text-[12px] font-medium text-ink">{group}</p>
+            <p className={`mb-1.5 text-[11.5px] ${local ? "text-warn" : "text-muted"}`}>{note}</p>
+            <div className="flex flex-wrap gap-2">
+              {ts.map((t) => (
+                <button key={t.id} onClick={() => pick(t)} title={t.hint} disabled={local} aria-disabled={local}
+                  className={`rounded-xl border px-3 py-2 text-left text-[13px] transition-colors ${tpl?.id === t.id ? "border-ink bg-ink text-white" : "border-line-strong bg-canvas hover:border-ink/40"} ${local ? "cursor-not-allowed border-dashed text-muted hover:border-line-strong" : ""}`}>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      })}
       {tpl && (
         <div className="mt-3">
           <p className="mb-2.5 text-[12px] text-body">{tpl.hint}</p>
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className="stagger grid gap-2.5 sm:grid-cols-2">
             <label className="text-[11px] font-semibold text-ink">Name<input className={`${input} mt-1`} value={name} onChange={(e) => setName(e.target.value)} /></label>
             {tpl.kind === "http" ? (
               <label className="text-[11px] font-semibold text-ink">Server URL<input className={`${input} mt-1 font-mono`} placeholder="https://…/mcp" value={url} onChange={(e) => setUrl(e.target.value)} /></label>
@@ -193,16 +205,16 @@ export function Connections() {
     const t = setInterval(load, 2500); // a sign-in finishes in another tab; pick it up without a reload
     return () => clearInterval(t);
   }, [load]);
-  if (!data) return <Hero eyebrow="Connections" title="Loading…" />;
+  if (!data) return <Hero icon={<Plug />} title="Connections" sub="Loading your connections…" />;
   return (
     <>
-      <Hero eyebrow="Connections" title={<>Connect your tools. <span className="text-muted">Approve what they do.</span></>}
-        sub="Connect any MCP server, then test it to see exactly which tools it offers. Tools that only read run freely; anything that writes, sends or deletes asks you first. Keys stay on this machine." />
+      <Hero icon={<Plug />} cover="connections" title="Connections"
+        sub="Connect your tools and approve what they do. Connect any MCP server, then test it to see exactly which tools it offers. Tools that only read run freely; anything that writes, sends or deletes asks you first. Keys stay on this machine." />
       <AddConnection data={data} onAdded={load} />
       {data.connections.length === 0 ? (
         <Empty seed="connections" title="Nothing connected yet" body="Pick a template above, add your key, then press Test to see what the connection can do." />
       ) : (
-        <div className="space-y-3">{data.connections.map((c) => <ConnCard key={c.id} c={c} onChange={load} />)}</div>
+        <div className="stagger space-y-3">{data.connections.map((c) => <ConnCard key={c.id} c={c} onChange={load} />)}</div>
       )}
     </>
   );

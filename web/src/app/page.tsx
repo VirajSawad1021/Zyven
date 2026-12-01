@@ -2,21 +2,41 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Minus, Plus } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Copy, Minus, Plus, Search } from "lucide-react";
 import { GITHUB, SiteShell } from "../components/site/Chrome";
 import { Showcase } from "../components/site/Showcase";
-import { CountUp, Reveal, Star, Stars } from "../components/motion";
+import { CountUp, ScrollReveal as Reveal, Star, Stars } from "../components/motion";
+import { HeroTitle, ScrollLit, SkillMarquee, StreamingChat, TypedQuestion } from "../components/site/Showpieces";
 
-const LEARNS_FROM = ["python-stdnum", "phonenumbers", "hijridate", "pyluach", "py-nepali", "sympy", "MCP", "Docker sandbox", "Gemma 4 · open weights", "FastAPI", "Next.js"];
+const INSTALL = "uvx --from git+https://github.com/VirajSawad1021/Zyven zyven verify --discover";
+
 
 const FAQ: [string, string][] = [
-  ["Why not just let the model write the code itself?", "Because the model is exactly what gets checksums, calendars and validation rules wrong. The correct, tested logic already exists in open-source libraries. Zyven has the model write only a thin adapter around that code, and the sandbox proves the adapter answers exactly what the library answers."],
+  ["Why not just let the model write the code itself?", "Because exact work is where models slip: a derivative, a shortest path, a calendar date, a check digit. The correct, tested logic already exists in open-source libraries. Zyven has the model write only a thin adapter around that code, and the sandbox proves the adapter answers exactly what the library answers."],
   ["Does anything run without my approval?", "No. When the agent finds a gap it proposes a repository from the pinned catalog and waits. Nothing is cloned, compiled or executed until you approve the card on the board."],
   ["What does 'verified' actually mean?", "A skill is verified only for the gates it passed, and they are listed on it: policy, import, the library's own upstream tests, input robustness, an MCP smoke test, and differential tests against the library. Tools that cannot be repaired are dropped from the package and recorded, never shipped unverified."],
   ["Is repository code run on my machine?", "Analysis is static: the source is parsed, never imported. Everything that executes does so in a Docker container with no network, a non-root user, a read-only filesystem, every Linux capability dropped and resource limits."],
-  ["Which models does it use?", "Open-weight models only, across the whole pipeline. The published results use gemma-4-26b-a4b-it through any OpenAI-compatible host, with automatic failover to a second host."],
+  ["Which models does it use?", "Any OpenAI-compatible model, or a coding agent (Codex, Claude Code, OpenCode, Qoder) for any role. The published skills and results use open-weight models: Gemma 4, and Reflection Beam 1.0 and DeepSeek V4.1 through OpenCode."],
+  ["Can it check MCP servers I didn't build?", "Yes. zyven verify connects to any MCP server, reads its tools for hidden instructions, pins their definitions against rug pulls, can call them in the sandbox and reports leaked credentials. It runs locally, needs no account and calls no model."],
   ["Does it get faster over time?", "Yes. Verified skills are stored with their provenance and health. The next task that needs the same capability reuses the skill instead of compiling, which is why a reuse takes seconds and a compile takes minutes."],
 ];
+
+function CopyCommand() {
+  const [done, setDone] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(INSTALL); setDone(true); setTimeout(() => setDone(false), 1600); }
+    catch { /* the command stays selectable */ }
+  };
+  return (
+    <div className="mt-7 flex w-full max-w-[600px] items-center gap-2 rounded-[10px] border border-line bg-canvas py-1.5 pl-3.5 pr-1.5">
+      <span className="select-all truncate font-mono text-[12.5px] text-body"><span className="text-muted">$ </span>{INSTALL}</span>
+      <button onClick={copy} aria-label="Copy the command"
+        className="ml-auto inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-[12px] text-muted transition-colors hover:bg-panel-2 hover:text-ink">
+        {done ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}{done ? "Copied" : "Copy"}
+      </button>
+    </div>
+  );
+}
 
 function Faq() {
   const [open, setOpen] = useState<number | null>(0);
@@ -45,7 +65,7 @@ const ROWS = [
     vis: (
       <div className="space-y-2.5">
         {[["stdnum.iban.validate", "tested · pure"], ["stdnum.luhn.checksum", "tested · pure"], ["stdnum.util.get_cc_module", "reads files · skipped"]].map(([s, m], i) => (
-          <div key={s} className="flex items-center justify-between gap-3 rounded-2xl bg-white/90 px-4 py-3 shadow-sm backdrop-blur" style={{ marginLeft: i * 18 }}>
+          <div key={s} className="flex items-center justify-between gap-3 vis-item rounded-2xl bg-canvas/90 px-4 py-3 shadow-sm backdrop-blur" style={{ marginLeft: i * 18 }}>
             <span className="font-mono text-[13px]">{s}</span>
             <span className={`text-[12px] ${i === 2 ? "text-warn" : "text-muted"}`}>{m}</span>
           </div>
@@ -60,7 +80,7 @@ const ROWS = [
     vis: (
       <div className="space-y-2.5">
         {[["Scout", "2 capabilities"], ["Architect", "3 tools · lint passed"], ["Compiler", "server.py"], ["Tester", "reference cases"]].map(([r, v]) => (
-          <div key={r} className="flex items-center justify-between rounded-2xl bg-white/90 px-4 py-3 shadow-sm backdrop-blur">
+          <div key={r} className="flex items-center justify-between vis-item rounded-2xl bg-canvas/90 px-4 py-3 shadow-sm backdrop-blur">
             <span className="flex items-center gap-2 text-[14px] font-medium"><Star className="h-3 w-3 text-clay" />{r}</span>
             <span className="text-[13px] text-muted">{v}</span>
           </div>
@@ -75,7 +95,7 @@ const ROWS = [
     vis: (
       <div className="space-y-2.5">
         {[["Upstream tests", "pass"], ["Input robustness", "repaired, then pass"], ["Differential vs library", "pass"]].map(([c, v]) => (
-          <div key={c} className="flex items-center justify-between gap-3 rounded-2xl bg-white/90 px-4 py-3 shadow-sm backdrop-blur">
+          <div key={c} className="flex items-center justify-between gap-3 vis-item rounded-2xl bg-canvas/90 px-4 py-3 shadow-sm backdrop-blur">
             <span className="text-[14px]">{c}</span>
             <span className={`text-[12px] font-medium ${v === "pass" ? "text-good" : "text-warn"}`}>{v}</span>
           </div>
@@ -95,9 +115,10 @@ const GATES = [
 ];
 
 const SUITES = [
-  { name: "Global standard numbers", repo: "python-stdnum", what: "IBAN validity, IBAN check digits, Luhn", alone: 0, with: 18, total: 18 },
-  { name: "Calendars and phone numbers", repo: "hijridate · pyluach · phonenumbers", what: "Hijri and Gregorian, Jewish holidays, phone validity and E.164", alone: 18, with: 27, total: 30 },
-  { name: "Bikram Sambat calendar", repo: "py-nepali", what: "Date conversions, weekdays, phone operators", alone: 9, with: 40, total: 40 },
+  { name: "Calendar arithmetic", repo: "python-dateutil", what: "Differences between dates, relative deltas, recurrences", alone: 11, with: 24, total: 24 },
+  { name: "Unit conversion", repo: "pint", what: "Speeds, energies, pressures and compound units", alone: 22, with: 29, total: 30 },
+  { name: "IBAN and Luhn checks", repo: "python-stdnum", what: "IBAN validity, IBAN check digits, Luhn", alone: 6, with: 18, total: 18 },
+  { name: "Calendars and phone numbers", repo: "hijridate · pyluach · phonenumbers", what: "Hijri dates, Jewish holidays, phone validity and E.164", alone: 10, with: 30, total: 30 },
 ];
 
 function SuiteBars({ s }: { s: (typeof SUITES)[number] }) {
@@ -108,12 +129,12 @@ function SuiteBars({ s }: { s: (typeof SUITES)[number] }) {
         <span className="font-mono tabular-nums text-ink">{v}/{s.total}</span>
       </div>
       <div className="mt-1.5 h-2.5 rounded-full bg-panel-2">
-        <div className={`h-2.5 origin-left animate-[grow_1.2s_cubic-bezier(0.16,1,0.3,1)_both] rounded-full ${cls}`} style={{ width: `${Math.max(1.5, (v / s.total) * 100)}%` }} />
+        <div className={`grow-on-reveal h-2.5 rounded-full ${cls}`} style={{ width: `${Math.max(1.5, (v / s.total) * 100)}%` }} />
       </div>
     </div>
   );
   return (
-    <div className="flex h-full flex-col rounded-[24px] border border-line bg-white p-6">
+    <div className="flex h-full flex-col rounded-[24px] border border-line bg-canvas p-6">
       <p className="text-[13px] text-muted">{s.repo}</p>
       <p className="mt-1 text-[19px] font-medium tracking-[-0.02em]">{s.name}</p>
       <p className="mt-1 text-[13px] leading-relaxed text-body">{s.what}</p>
@@ -133,35 +154,25 @@ export default function Landing() {
   return (
     <SiteShell>
       {/* ---------------- hero ---------------- */}
-      <section className="relative mx-auto max-w-[1240px] px-5 pb-12 pt-16 sm:px-8 sm:pt-24">
-        <div className="grid items-end gap-10 lg:grid-cols-2">
-          <Reveal>
-            <p className="mb-5 inline-flex items-center rounded-full border border-line-strong bg-white/60 px-3 py-1 text-[12px] font-medium text-body">
-              Open source · open-weight models only
-            </p>
-            <h1 className="text-[46px] font-medium leading-[1.02] tracking-[-0.035em] text-ink sm:text-[72px]">
-              Agents that compile
-              <br />
-              their own tools.
-            </h1>
-          </Reveal>
-          <Reveal delay={120}>
-            <div className="lg:pb-3">
-              <p className="max-w-[520px] text-[17px] leading-relaxed text-body">
-                Models are confidently wrong about checksums, calendars and validation rules. Zyven turns the open-source code that gets them right
-                into MCP tools, proves each one in a locked-down sandbox, and lets the agent keep what passes.
-              </p>
-              <div className="mt-7 flex flex-wrap gap-3">
-                <Link href="/app/" className="inline-flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-ink-soft">
-                  Open the board <ArrowRight className="h-4 w-4" />
-                </Link>
-                <a href={GITHUB} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center gap-1.5 rounded-full border border-line-strong bg-white/60 px-6 text-[15px] font-medium text-ink transition-colors hover:bg-white">
-                  Read the code <ArrowUpRight className="h-4 w-4" />
-                </a>
-              </div>
-            </div>
-          </Reveal>
+      <section className="relative mx-auto max-w-[1240px] px-5 pb-14 pt-16 text-center sm:px-8 sm:pt-24">
+        <p className="hero-word mx-auto mb-7 inline-flex items-center gap-2 rounded-full border border-line bg-canvas/70 py-1 pl-1 pr-3.5 text-[12.5px] font-medium text-body shadow-[0_1px_2px_rgba(27,25,21,0.05)]">
+          <span className="rounded-full bg-ink px-2 py-0.5 text-[11px] text-white">New</span>
+          Verify any MCP server, no account needed
+        </p>
+        <HeroTitle />
+        <p className="hero-word mx-auto mt-7 max-w-[600px] text-[17px] leading-relaxed text-body sm:text-[18px]" style={{ animationDelay: "420ms" }}>
+          Any well-tested Python library can become a tool your agent trusts: calculus, graph search, parsers, calendars,
+          standards. Zyven compiles it into MCP tools, proves each one in a locked-down sandbox, and checks the servers you did not build.
+        </p>
+        <div className="hero-word mt-8 flex flex-wrap justify-center gap-3" style={{ animationDelay: "500ms" }}>
+          <Link href="/app/" className="group inline-flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-[15px] font-medium text-white transition-[background,transform] hover:-translate-y-px hover:bg-ink-soft">
+            Open the board <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+          <a href={GITHUB} target="_blank" rel="noreferrer" className="group inline-flex h-12 items-center gap-1.5 rounded-full border border-line-strong bg-canvas/60 px-6 text-[15px] font-medium text-ink transition-[background,transform] hover:-translate-y-px hover:bg-canvas">
+            Read the code <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+          </a>
         </div>
+        <div className="hero-word mx-auto flex justify-center" style={{ animationDelay: "580ms" }}><CopyCommand /></div>
       </section>
 
       {/* ---------------- product showcase ---------------- */}
@@ -171,77 +182,46 @@ export default function Landing() {
         </Reveal>
       </section>
 
-      {/* ---------------- marquee ---------------- */}
-      <section className="mx-auto mt-16 max-w-[1240px] px-5 sm:px-8">
-        <p className="text-center text-[13px] text-muted">Learns from open source, built on open tools</p>
-        <div className="relative mt-5 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]">
-          <div className="flex w-max animate-[marquee_38s_linear_infinite] gap-14">
-            {[...LEARNS_FROM, ...LEARNS_FROM].map((s, i) => (
-              <span key={i} className="whitespace-nowrap text-[20px] font-medium tracking-[-0.02em] text-ink/40">{s}</span>
-            ))}
+      {/* ---------------- ask anything ---------------- */}
+      <section className="pt-32">
+        <Reveal className="mx-auto max-w-[1240px] px-5 text-center sm:px-8">
+          <p className="text-[15px] text-muted">Ask the agent anything exact</p>
+          <div className="mx-auto mt-5 flex min-h-[64px] max-w-[760px] items-center gap-3 rounded-full border border-line-strong bg-canvas px-6 py-4 text-left text-[17px] font-medium tracking-[-0.01em] shadow-[0_18px_50px_-34px_rgba(60,30,10,0.45)] sm:text-[20px]">
+            <Search className="h-5 w-5 shrink-0 text-muted" /><TypedQuestion />
           </div>
-        </div>
+          <p className="mt-4 text-[14px] text-body">It answers with a verified skill, compiled from the library that gets it right.</p>
+        </Reveal>
+        <div className="mt-10"><SkillMarquee /></div>
       </section>
 
-      {/* ---------------- two cards ---------------- */}
-      <section className="mx-auto max-w-[1240px] px-5 py-28 sm:px-8">
-        <Reveal>
-          <h2 className="max-w-3xl text-[36px] font-medium leading-[1.08] tracking-[-0.03em] sm:text-[52px]">
-            It notices what it can&apos;t do. <span className="text-muted">Then it learns, with your permission.</span>
-          </h2>
-        </Reveal>
-        <div className="mt-14 grid gap-6 lg:grid-cols-2">
-          {[
-            {
-              who: "The self-extending agent", title: "Finds the gap, proposes a repository, waits for you", href: "/app/", cta: "Try it on the board",
-              art: "/art/warm.webp",
-              ui: (
-                <div className="space-y-2">
-                  <div className="rounded-xl bg-white p-3 shadow-sm">
-                    <p className="text-[11px] text-muted">Capability gap</p>
-                    <p className="text-[15px] font-semibold">Validate a phone number in E.164</p>
-                    <p className="text-[12px] text-body">Proposed source: phonenumbers @ pinned commit</p>
-                  </div>
-                  <div className="flex gap-2">
-                    <span className="rounded-full bg-ink px-3 py-1.5 text-[12px] font-medium text-white">Approve compile</span>
-                    <span className="rounded-full bg-white/90 px-3 py-1.5 text-[12px] font-medium text-ink">Reject</span>
-                  </div>
-                </div>
-              ),
-            },
-            {
-              who: "The skill library", title: "Keeps every verified skill, with its provenance and health", href: "/app/skills/", cta: "Browse the skills",
-              art: "/art/sage.webp",
-              ui: (
-                <div className="space-y-2">
-                  <div className="rounded-xl bg-white p-3 shadow-sm">
-                    <p className="flex items-center justify-between text-[15px] font-semibold">iban_validation <span className="text-[11px] font-medium text-good">6/6 gates</span></p>
-                    <p className="font-mono text-[11px] text-body">validate_iban · format_iban · calculate_iban_check_digits</p>
-                  </div>
-                  <div className="rounded-xl bg-white/90 p-3 text-[12px] text-body shadow-sm">Reused in seconds next time. A compile takes minutes.</div>
-                </div>
-              ),
-            },
-          ].map((c, i) => (
-            <Reveal key={c.who} delay={i * 120}>
-              <div className="group flex h-full flex-col">
-                <p className="text-[15px] text-muted">{c.who}</p>
-                <p className="mt-1 max-w-md text-[22px] font-medium leading-snug tracking-[-0.02em]">{c.title}</p>
-                <div className="relative mt-6 flex min-h-[300px] flex-1 items-end overflow-hidden rounded-[28px] bg-cover bg-center p-6 sm:p-8" style={{ backgroundImage: `url(${c.art})` }}>
-                  <Stars seed={c.who} count={6} from={55} to={95} />
-                  <div className="relative w-full max-w-sm transition-transform duration-700 group-hover:-translate-y-1">{c.ui}</div>
-                </div>
-                <Link href={c.href} className="mt-5 inline-flex items-center gap-1.5 text-[15px] font-medium text-ink hover:gap-2.5 hover:underline">
-                  {c.cta} <ArrowRight className="h-4 w-4 transition-all" />
-                </Link>
-              </div>
-            </Reveal>
-          ))}
+      {/* ---------------- scroll-lit statement ---------------- */}
+      <section className="mx-auto max-w-[1240px] px-5 pb-28 sm:px-8">
+        <ScrollLit className="max-w-[980px] text-[28px] font-medium leading-[1.25] tracking-[-0.03em] sm:text-[44px]"
+          text="Your agent guesses. Open-source code knows, from calculus to shortest paths to calendars. Zyven turns that code into tools, and proves each one before your agent trusts it." />
+      </section>
+
+      {/* ---------------- agent conversation ---------------- */}
+      <section className="mx-auto max-w-[1240px] px-5 pb-28 sm:px-8">
+        <div className="grid items-center gap-10 lg:grid-cols-[0.9fr_1.1fr]">
+          <Reveal>
+            <p className="text-[15px] text-muted">In the middle of a task</p>
+            <h2 className="mt-2 text-[36px] font-medium leading-[1.08] tracking-[-0.03em] sm:text-[48px]">It notices the gap, asks, and answers.</h2>
+            <p className="mt-4 max-w-md text-[16px] leading-relaxed text-body">
+              When the agent lacks a capability it proposes a pinned repository and waits for you. Once approved, the tool is compiled,
+              proven in the sandbox and hot-loaded, and the answer comes from the library itself.
+            </p>
+          </Reveal>
+          <Reveal delay={100}>
+            <div className="art grain art-breathe art-sage relative overflow-hidden rounded-[28px] p-5 sm:p-10">
+              <Stars seed="chat" count={10} />
+              <StreamingChat />
+            </div>
+          </Reveal>
         </div>
       </section>
 
       {/* ---------------- how it works ---------------- */}
-      <section id="how" className="scroll-mt-16 border-y border-line bg-white">
+      <section id="how" className="scroll-mt-16 border-y border-line bg-canvas">
         <div className="mx-auto max-w-[1240px] px-5 py-28 sm:px-8">
           <Reveal>
             <p className="text-[15px] text-muted">How it works</p>
@@ -251,7 +231,8 @@ export default function Landing() {
             {ROWS.map((row, i) => (
               <div key={row.n} id={row.id} className={`grid items-center gap-10 lg:grid-cols-2 lg:gap-20 ${i % 2 ? "lg:[&>*:first-child]:order-2" : ""}`}>
                 <Reveal>
-                  <div className="relative overflow-hidden rounded-[28px] bg-cover bg-center px-6 py-14 sm:px-12" style={{ backgroundImage: `url(${row.art})` }}>
+                  <div className="grain art-breathe relative overflow-hidden rounded-[28px] bg-cover bg-center px-6 py-14 sm:px-12" style={{ backgroundImage: `url(${row.art})` }}>
+                    <Stars seed={row.id} count={7} />
                     <div className="relative mx-auto max-w-md">{row.vis}</div>
                   </div>
                 </Reveal>
@@ -274,9 +255,9 @@ export default function Landing() {
             <h2 className="mt-2 text-[36px] font-medium leading-[1.08] tracking-[-0.03em] sm:text-[52px]">The model writes it. The sandbox proves it.</h2>
             <p className="mt-5 max-w-md text-[16px] leading-relaxed text-white/60">
               Every gate runs in Docker with no network, a non-root user, a read-only filesystem and every capability dropped. A skill is verified
-              only for the gates it actually passed.
+              only for the gates it actually passed. In a mutation test, the gates caught 90% of deliberately planted bugs.
             </p>
-            <div className="mt-8 rounded-[20px] border border-white/10 bg-white/[0.04] p-5">
+            <div className="mt-8 rounded-[20px] border border-white/10 bg-canvas/[0.04] p-5">
               <p className="text-[12px] font-medium uppercase tracking-[0.08em] text-clay">Caught in development</p>
               <p className="mt-2 text-[14px] leading-relaxed text-white/70">
                 A generated &ldquo;Luhn&rdquo; tool silently ran a different checksum. Every other gate passed. The differential gate disagreed with
@@ -287,9 +268,9 @@ export default function Landing() {
           <div className="grid gap-4 sm:grid-cols-2">
             {GATES.map((c, i) => (
               <Reveal key={c.t} delay={i * 70}>
-                <div className="h-full rounded-[24px] border border-white/10 bg-white/[0.03] p-6 transition-colors hover:bg-white/[0.06]">
+                <div className="h-full rounded-[24px] border border-white/10 bg-canvas/[0.03] p-6 transition-colors hover:bg-canvas/[0.06]">
                   <div className="flex items-start justify-between">
-                    <svg viewBox="0 0 80 80" className="h-12 w-12 fill-none stroke-white/70" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">{c.svg}</svg>
+                    <svg viewBox="0 0 80 80" className="draw h-12 w-12 fill-none stroke-white/70" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">{c.svg}</svg>
                     <span className="font-mono text-[12px] text-white/35">0{i + 1}</span>
                   </div>
                   <p className="mt-6 text-[17px] font-medium">{c.t}</p>
@@ -309,21 +290,32 @@ export default function Landing() {
             Same model, same budget. <span className="text-muted">The only difference is the tools.</span>
           </h2>
           <p className="mt-5 max-w-2xl text-[15px] leading-relaxed text-body">
-            Open-weight <span className="font-mono text-[13px]">gemma-4-26b-a4b-it</span> in every condition, with ground truth computed by the source library
-            itself. Raw records are in the repository.
+            Gemma 4 E4B, a 4-billion-parameter open model on one free GPU, with the same questions and budget in both runs. Ground truth
+            comes from each library itself; raw records are in the repository.
           </p>
         </Reveal>
-        <div className="mt-12 grid gap-5 lg:grid-cols-3">
+        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {SUITES.map((s, i) => (
             <Reveal key={s.name} delay={i * 100} className="h-full">
               <SuiteBars s={s} />
             </Reveal>
           ))}
         </div>
-        <p className="mt-5 text-[12.5px] leading-relaxed text-muted">
-          Calendars and phone numbers: no Jewish-holiday skill in this run, because the hosted endpoint timed out on that compile, so that category ran without a skill in both conditions.
-        </p>
-      </section>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            [<><CountUp to={101} /><span className="text-muted">/102</span></>, "answers right with verified skills (49 alone)"],
+            [<>3<span className="text-muted">/3</span></>, "published MCP tool-poisoning attacks caught"],
+            [<>0</>, "false alarms on the 7 official MCP servers, every tool called"],
+            [<>21<span className="text-muted">/22</span></>, "popular community MCP servers pass"],
+          ].map(([v, l], i) => (
+            <Reveal key={i} delay={i * 60} className="h-full">
+              <div className="h-full rounded-[20px] border border-line bg-canvas p-5 transition-transform duration-300 hover:-translate-y-1">
+                <p className="text-[32px] font-medium leading-none tracking-[-0.03em] tabular-nums">{v}</p>
+                <p className="mt-2 text-[13px] leading-snug text-body">{l as string}</p>
+              </div>
+            </Reveal>
+          ))}
+        </div>      </section>
 
       {/* ---------------- faq ---------------- */}
       <section id="faq" className="mx-auto grid max-w-[1240px] scroll-mt-20 gap-10 px-5 pb-28 sm:px-8 lg:grid-cols-[0.8fr_1.2fr]">
@@ -338,16 +330,16 @@ export default function Landing() {
       {/* ---------------- final cta ---------------- */}
       <section className="mx-auto max-w-[1240px] px-5 pb-28 sm:px-8">
         <Reveal>
-          <div className="relative overflow-hidden rounded-[36px] bg-[#f8f4eb] px-6 py-20 text-center sm:py-28">
+          <div className="relative overflow-hidden rounded-[36px] bg-cream px-6 py-20 text-center sm:py-28">
             <div aria-hidden className="pointer-events-none absolute inset-0 animate-[drift_12s_ease-in-out_infinite] bg-[url(/art/orb.webp)] bg-[length:auto_150%] bg-center bg-no-repeat" />
-            <Stars seed="cta" count={9} />
+            <Stars seed="cta" count={16} />
             <div className="relative">
               <h2 className="mx-auto max-w-3xl text-[40px] font-medium leading-[1.04] tracking-[-0.035em] sm:text-[64px]">Give your agent a repository. Get back a tool it can trust.</h2>
               <div className="mt-9 flex flex-wrap justify-center gap-3">
                 <Link href="/app/" className="inline-flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-[15px] font-medium text-white hover:bg-ink-soft">
                   Open the board <ArrowRight className="h-4 w-4" />
                 </Link>
-                <a href={GITHUB} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center rounded-full bg-white/80 px-6 text-[15px] font-medium text-ink backdrop-blur hover:bg-white">
+                <a href={GITHUB} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center rounded-full bg-canvas/80 px-6 text-[15px] font-medium text-ink backdrop-blur hover:bg-canvas">
                   Star on GitHub
                 </a>
               </div>

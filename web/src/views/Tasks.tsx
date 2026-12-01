@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { AlertTriangle, Bot, Check, ChevronDown, Clock, LayoutGrid, Loader2, Plus, Send, Shield, Sparkles, Terminal, X, Zap } from "lucide-react";
-import { Badge, Button, Card, Empty, Hero, LiveDot, Skeleton, ToolChip, ArtFrame } from "../components/ui";
+import { ArtFrame, Badge, Button, Card, Empty, Hero, Kbd, LiveDot, Skeleton, ToolChip } from "../components/ui";
 import { CountUp, DriftingOrb, Reveal, Star, Stars } from "../components/motion";
 import { Markdown } from "../components/Markdown";
 import { EXAMPLES, LIVE_STATES, STATUS, eventDetail, eventLabel, eventTone, relTime } from "../lib/labels";
@@ -12,10 +12,10 @@ import type { CatalogRepo, Card as TaskCard, Skill } from "../lib/types";
 const fmtDur = (s: number) => (s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`);
 
 /* ── live agent panel: painted art with frosted rows ──────────────────────── */
-function AgentPanel({ cards, skills }: { cards: TaskCard[]; skills: Skill[] }) {
+function AgentPanel({ cards }: { cards: TaskCard[]; skills: Skill[] }) {
   const active = cards.find((c) => LIVE_STATES.has(c.status));
   const pending = cards.find((c) => c.status === "NEEDS_APPROVAL");
-  const row = "frost flex items-center justify-between gap-3 rounded-[14px] px-3.5 py-2.5 text-[13px] text-ink shadow-[0_1px_2px_rgba(20,20,19,0.08)]";
+  const row = "flex items-center justify-between gap-3 rounded-md px-2.5 py-2 text-[13px] text-ink transition-colors hover:bg-panel";
 
   let pill: React.ReactNode;
   let rows: React.ReactNode;
@@ -48,13 +48,16 @@ function AgentPanel({ cards, skills }: { cards: TaskCard[]; skills: Skill[] }) {
     );
   }
   const working = Boolean(active || pending);
+  const stateKey = pending ? `p${pending.id}` : active ? `a${active.id}${active.status}` : "idle";
   return (
-    <ArtFrame seed={active ? active.id : `idle${skills.length}`} className="grain min-h-[170px] rounded-[24px] p-4">
+    <ArtFrame seed={active ? active.id : "agent-idle"} art="art-warm" className="art-breathe min-h-[172px] rounded-xl p-3.5">
       {working && <DriftingOrb className="opacity-60 mix-blend-soft-light" />}
       <Stars seed={active ? active.id : "idle"} count={working ? 10 : 7} from={50} to={96} />
       <div className="relative z-10 flex flex-col gap-2">
-        <span className="frost inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium text-ink">{pill}</span>
-        {rows}
+        <span key={`pill-${stateKey}`} className="state-swap frost inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium text-ink">
+          <span className={`h-1.5 w-1.5 rounded-full ${working ? "animate-pulse bg-ink" : "bg-muted"}`} />{pill}
+        </span>
+        <div key={`rows-${stateKey}`} className="state-swap frost flex flex-col gap-0.5 rounded-[10px] p-1.5 shadow-[0_8px_24px_-16px_rgba(27,25,21,0.4)] [animation-delay:60ms]">{rows}</div>
       </div>
     </ArtFrame>
   );
@@ -80,7 +83,7 @@ function Composer({ text, setText, inputRef }: { text: string; setText: (t: stri
   }
 
   return (
-    <Card className="p-2 shadow-[0_10px_30px_-22px_rgba(20,20,19,0.45)] focus-within:border-ink/40">
+    <Card className="focus-glow p-2 shadow-[0_10px_30px_-22px_rgba(20,20,19,0.45)] focus-within:border-ink/30">
       <textarea
         ref={inputRef}
         value={text}
@@ -88,19 +91,19 @@ function Composer({ text, setText, inputRef }: { text: string; setText: (t: stri
         onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) run(); }}
         placeholder="Give the agent a task: a Hijri date, an IBAN check, a phone number in E.164…"
         aria-label="Task for the agent"
-        className="min-h-[76px] w-full resize-none rounded-xl bg-transparent px-3 py-2.5 text-[14.5px] text-ink placeholder:text-[#aaa79f] focus:outline-none"
+        className="min-h-[64px] w-full resize-none rounded-xl bg-transparent px-3 py-2.5 text-[14.5px] text-ink placeholder:text-[#aaa79f] focus:outline-none"
       />
-      <div className="flex flex-wrap items-center gap-2 px-1.5 pb-1">
-        <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
+      <div className="flex items-center gap-2 px-1.5 pb-1">
+        <div className="chips-in no-scrollbar mask-fade-r flex min-w-0 flex-1 gap-1.5 overflow-x-auto py-1 pr-6">
           {EXAMPLES.map((ex) => (
             <button key={ex.label} type="button" onClick={() => setText(ex.text)}
-              className="rounded-full border border-line bg-panel px-2.5 py-1 text-[11.5px] text-body transition-colors hover:border-line-strong hover:bg-white hover:text-ink">
+              className="shrink-0 whitespace-nowrap rounded-full border border-line bg-panel px-2.5 py-1 text-[11.5px] text-body transition-[color,background,border-color,transform] hover:-translate-y-px hover:border-line-strong hover:bg-canvas hover:text-ink">
               {ex.label}
             </button>
           ))}
         </div>
-        <span className="hidden font-mono text-[10.5px] text-muted sm:inline">Ctrl + ↵</span>
-        <Button onClick={run} loading={busy} disabled={!text.trim()}><Send className="h-3.5 w-3.5" /> Run task</Button>
+        <span className="hidden shrink-0 items-center gap-0.5 md:inline-flex" aria-hidden><Kbd>Ctrl</Kbd><Kbd>Enter</Kbd></span>
+        <Button onClick={run} loading={busy} disabled={!text.trim()} className="shrink-0">{!busy && <Send className="nudge h-3.5 w-3.5" />} Run</Button>
       </div>
       {error && <p className="px-3 pb-2 text-[12.5px] text-bad">{error}</p>}
     </Card>
@@ -138,13 +141,15 @@ function GateBar({ events, live }: { events: TaskCard["events"]; live: boolean }
         <span className="inline-flex items-center gap-1.5 font-medium text-body"><Shield className="h-3 w-3" /> Sandbox gates</span>
         <span className="tabular-nums">{g.passed}/{g.total}{g.failed ? " · a gate failed" : live && g.gates.length < g.total ? " · running" : ""}</span>
       </div>
-      <div className="flex gap-1">
+      <div className="seg-fill flex gap-1">
         {Array.from({ length: g.total }, (_, i) => {
           const gate = g.gates[i];
           const state = !gate ? "todo" : gate.data.passed === true ? "pass" : gate.data.passed === false ? "fail" : "todo";
           return (
             <div key={i} title={gate ? `${eventLabel(gate.kind)}: ${state}` : "not run"}
-              className={`h-1.5 flex-1 rounded-full transition-colors duration-500 ${state === "pass" ? "bg-good" : state === "fail" ? "bg-bad" : live && i === g.gates.length ? "animate-pulse bg-ink/25" : "bg-panel-2"}`} />
+              className={`h-1.5 flex-1 overflow-hidden rounded-full ${live && state === "todo" && i === g.gates.length ? "animate-pulse bg-ink/25" : "bg-panel-2"}`}>
+              {state !== "todo" && <i className={state === "pass" ? "bg-good" : "bg-bad"} />}
+            </div>
           );
         })}
       </div>
@@ -166,11 +171,11 @@ function ApprovalPanel({ card }: { card: TaskCard }) {
   const dt = "whitespace-nowrap font-medium text-muted";
   if (r.kind === "tool_call") {
     return (
-      <div className="mt-4 overflow-hidden rounded-2xl border border-warn/30 bg-warn-bg">
+      <div className="answer-in mt-4 overflow-hidden rounded-[10px] border border-warn/30 bg-warn-bg">
         <p className="flex items-center gap-2 border-b border-warn/15 px-4 py-2.5 text-[13px] font-semibold text-warn"><Shield className="h-4 w-4" /> Approval needed: the agent wants to act through {r.connection}</p>
         <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1.5 px-4 py-3 text-[13px]">
           <dt className={dt}>Action</dt><dd className="break-words font-mono text-[12px]">{r.tool}</dd>
-          <dt className={dt}>With</dt><dd><pre className="m-0 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-white/70 px-2.5 py-2 font-mono text-[11.5px]">{JSON.stringify(r.arguments, null, 2)}</pre></dd>
+          <dt className={dt}>With</dt><dd><pre className="m-0 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-canvas/70 px-2.5 py-2 font-mono text-[11.5px]">{JSON.stringify(r.arguments, null, 2)}</pre></dd>
           <dt className={dt}>Note</dt><dd>This tool is not marked read-only by its server. Nothing happens unless you approve.</dd>
         </dl>
         <div className="flex flex-wrap gap-2 px-4 pb-4">
@@ -181,7 +186,7 @@ function ApprovalPanel({ card }: { card: TaskCard }) {
     );
   }
   return (
-    <div className="mt-4 overflow-hidden rounded-2xl border border-warn/30 bg-warn-bg">
+    <div className="answer-in mt-4 overflow-hidden rounded-[10px] border border-warn/30 bg-warn-bg">
       <p className="flex items-center gap-2 border-b border-warn/15 px-4 py-2.5 text-[13px] font-semibold text-warn"><Shield className="h-4 w-4" /> Approval needed: nothing compiles until you decide</p>
       <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1.5 px-4 py-3 text-[13px]">
         <dt className={dt}>Missing</dt><dd className="break-words">{need.description}</dd>
@@ -222,7 +227,7 @@ function TaskItem({ card }: { card: TaskCard }) {
   const answerIsError = !!card.answer && /^error:/i.test(card.answer);
 
   return (
-    <article className={`rounded-[20px] border bg-white p-5 transition-shadow hover:shadow-[0_10px_30px_-24px_rgba(20,20,19,0.5)] ${pending ? "border-warn/40 shadow-[0_0_0_3px_rgba(138,90,18,0.07)]" : "border-line"}`}>
+    <article className={`lift rounded-xl border bg-canvas p-5 ${pending ? "border-warn/40 " : "border-line"}`}>
       <div className="flex items-start justify-between gap-3">
         <p className="min-w-0 flex-1 text-[15px] font-medium leading-snug tracking-[-0.01em] [overflow-wrap:anywhere]">{card.task}</p>
         <Badge tone={st.tone}>{live && <LiveDot />}{st.label}</Badge>
@@ -236,7 +241,7 @@ function TaskItem({ card }: { card: TaskCard }) {
       </div>
 
       {live && (
-        <div className="mt-4 flex animate-fade-in items-center gap-3 rounded-2xl border border-line bg-panel px-4 py-3">
+        <div className="live-sheen answer-in mt-4 flex items-center gap-3 rounded-[10px] border border-line bg-panel px-4 py-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink text-white"><Loader2 className="h-4 w-4 animate-spin" /></span>
           <div className="min-w-0">
             <p className="text-[13px] font-semibold">{st.label}</p>
@@ -249,9 +254,9 @@ function TaskItem({ card }: { card: TaskCard }) {
 
       {card.answer && (card.status === "DONE" || card.status === "UNVERIFIED" || answerIsError) && (
         answerIsError ? (
-          <p className="mt-4 rounded-2xl border border-bad/20 bg-bad-bg px-4 py-3 font-mono text-[12px] text-bad [overflow-wrap:anywhere]">{card.answer}</p>
+          <p className="answer-in mt-4 rounded-[10px] border border-bad/20 bg-bad-bg px-4 py-3 font-mono text-[12px] text-bad [overflow-wrap:anywhere]">{card.answer}</p>
         ) : card.status === "UNVERIFIED" ? (
-          <div className="mt-4 rounded-2xl border border-warn/30 bg-warn-bg/70 px-4 py-3.5">
+          <div className="answer-in mt-4 rounded-[10px] border border-warn/30 bg-warn-bg/70 px-4 py-3.5">
             <p className="mb-1.5 flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.06em] text-warn">
               <AlertTriangle className="h-3.5 w-3.5" /> Unverified Answer (Compile Not Verified)
             </p>
@@ -263,7 +268,7 @@ function TaskItem({ card }: { card: TaskCard }) {
             )}
           </div>
         ) : (
-          <div className="mt-4 rounded-2xl border border-good/25 bg-good-bg/70 px-4 py-3.5">
+          <div className="answer-in mt-4 rounded-[10px] border border-good/25 bg-good-bg/70 px-4 py-3.5">
             <p className="mb-1.5 flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.06em] text-good"><Check className="h-3.5 w-3.5" /> Answer</p>
             <Markdown text={card.answer} className="text-ink" />
             {toolCalls.length > 0 && (
@@ -288,17 +293,17 @@ function TaskItem({ card }: { card: TaskCard }) {
           <div className={`grid transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${showSteps ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
             <div className="overflow-hidden">
               {plan.length > 0 && (
-                <div className="mt-3 rounded-[14px] border border-line bg-panel px-3.5 py-3">
+                <div className="mt-3 rounded-[10px] border border-line bg-panel px-3.5 py-3">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">Agent&apos;s plan</p>
                   <ol className="mb-0 mt-1.5 list-decimal pl-5 text-[13px] leading-relaxed text-body">{plan.map((p, i) => <li key={i}>{p}</li>)}</ol>
                 </div>
               )}
-              <ul className="timeline mt-3 list-none pl-1">
+              <ul key={showSteps ? "open" : "shut"} className={`timeline mt-3 list-none pl-1 ${showSteps ? "steps-in" : ""}`}>
                 {events.map((e, i) => {
                   const sub = e.kind.startsWith("compile.");
                   const detail = eventDetail(e);
                   return (
-                    <li key={i} className={`${eventTone(e)}${sub ? " sub" : ""}`}>
+                    <li key={i} className={`${eventTone(e)}${sub ? " sub" : ""}`} style={{ animationDelay: `${Math.min(i, 24) * 22}ms` }}>
                       {AI_STEPS.test(e.kind) && <Star className="mr-1 inline h-2.5 w-2.5 -translate-y-px text-clay" />}
                       <span className="font-semibold">{eventLabel(e.kind)}</span>
                       {detail && <span className="text-muted [overflow-wrap:anywhere]"> · {detail}</span>}
@@ -325,37 +330,30 @@ function Rail({ cards, skills, catalog }: { cards: TaskCard[]; skills: Skill[]; 
     { v: approvals, l: "Approvals", i: <Shield className="h-3.5 w-3.5" /> },
   ];
   return (
-    <div className="space-y-4">
+    <div className="stagger space-y-4">
       <AgentPanel cards={cards} skills={skills} />
-      <div className="grid grid-cols-4 gap-2 lg:grid-cols-2">
+      {cards.length > 0 && <Card className="stagger grid grid-cols-4 divide-x divide-line overflow-hidden lg:grid-cols-2 lg:divide-x-0 lg:[&>*:nth-child(odd)]:border-r lg:[&>*:nth-child(-n+2)]:border-b [&>*]:border-line">
         {stats.map((s) => (
-          <Card key={s.l} className="px-3.5 py-3">
-            <p className="text-[22px] font-medium leading-tight tracking-tight"><CountUp to={s.v} /></p>
-            <p className="mt-0.5 flex items-center gap-1.5 text-[11px] font-medium text-muted">{s.i}{s.l}</p>
-          </Card>
+          <div key={s.l} className="group px-3.5 py-3 transition-colors hover:bg-panel">
+            <p className="text-[22px] font-medium leading-tight tracking-tight tabular-nums"><CountUp to={s.v} /></p>
+            <p className="mt-0.5 flex items-center gap-1.5 text-[11px] font-medium text-muted"><span className="nudge inline-flex">{s.i}</span>{s.l}</p>
+          </div>
         ))}
-      </div>
+      </Card>}
       <Card className="p-4">
         <p className="text-[13px] font-semibold">Skill library</p>
         {skills.length === 0 ? <p className="mt-1 text-[12px] text-muted">Empty. The first compile fills it.</p> : (
-          <ul className="mt-2 space-y-1.5">
+          <ul className="stagger mt-2 space-y-1.5">
             {skills.map((s) => (
-              <li key={s.name} className="flex items-center gap-2 text-[12.5px]">
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-good" />
+              <li key={s.name} className="flex items-center gap-2 rounded-md text-[12.5px] transition-transform duration-300 hover:translate-x-0.5">
+                <span className="relative flex h-1.5 w-1.5 shrink-0"><span className="absolute inset-0 animate-ping rounded-full bg-good/40 [animation-duration:2.4s]" /><span className="relative h-1.5 w-1.5 rounded-full bg-good" /></span>
                 <span className="min-w-0 flex-1 truncate font-mono text-[12px]">{s.name}</span>
                 <span className="shrink-0 text-[11px] text-muted">{s.tools.length} tool{s.tools.length === 1 ? "" : "s"}</span>
               </li>
             ))}
           </ul>
         )}
-        {catalog.length > 0 && (
-          <>
-            <p className="mt-4 text-[13px] font-semibold">Learns from</p>
-            <div className="mt-2 flex flex-wrap gap-1">
-              {catalog.map((r) => <span key={r.repo} className="rounded-full bg-panel-2 px-2 py-0.5 text-[11px] text-body">{r.repo}</span>)}
-            </div>
-          </>
-        )}
+        {catalog.length > 0 && <p className="mt-3 border-t border-line pt-2.5 text-[11.5px] text-muted">Learns from {catalog.length} pinned repositories</p>}
       </Card>
     </div>
   );
@@ -370,9 +368,10 @@ export function Tasks({ cards, skills, catalog = [], loaded }: { cards: TaskCard
   return (
     <>
       <Hero
-        eyebrow="Task board"
-        title={<>Give the agent work. <span className="text-muted">It grows the tools it needs.</span></>}
-        sub="When the agent lacks a capability, Zyven finds it in pinned open-source code. You approve, a verified MCP tool is compiled in a sandbox and hot-loaded mid-task, and the skill is kept for next time."
+        icon={<LayoutGrid />}
+        cover="tasks"
+        title="Tasks"
+        sub="Give the agent work. When it lacks a tool, it asks you, compiles one from pinned open-source code, proves it in the sandbox and keeps it."
       />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-4">
@@ -380,7 +379,7 @@ export function Tasks({ cards, skills, catalog = [], loaded }: { cards: TaskCard
           {!loaded ? (
             <div className="space-y-3.5"><Skeleton className="h-[140px]" /><Skeleton className="h-[140px]" /></div>
           ) : cards.length === 0 ? (
-            <Empty seed="tasks" title="No tasks yet"
+            <Empty seed="tasks" art="art-sage" title="No tasks yet"
               body="Give the agent something that needs a capability it doesn't have, like an IBAN check or a Hijri date. Watch it notice the gap, ask you to approve a compile, and finish with tools it just built."
               action={<Button size="sm" onClick={useExample}>Use the first example</Button>} />
           ) : (
