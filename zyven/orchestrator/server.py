@@ -112,7 +112,9 @@ class NewRun(BaseModel):
 
 
 class Board:
-    def __init__(self, db_path: Path, library: SkillLibrary, catalog: Catalog, provider: ModelProvider) -> None:
+    def __init__(self, db_path: Path, library: SkillLibrary, catalog: Catalog, provider: ModelProvider,
+                 roles: dict[str, ModelProvider] | None = None) -> None:
+        self.roles = roles or {}  # compile roles that differ from the chat model, e.g. {"tester": Codex}
         self.db = sqlite3.connect(db_path, check_same_thread=False)
         self.db.executescript(
             "CREATE TABLE IF NOT EXISTS cards (id TEXT PRIMARY KEY, task TEXT, status TEXT, created REAL,"
@@ -216,7 +218,8 @@ class Board:
                 res = await run_self_extending(self.provider, task, self.library, self.catalog, approve,
                                                on_event=lambda k, d, cid=cid: self.emit(cid, k, d),
                                                system=AGENT_SYSTEM, connect=connect,
-                                               workspace_dir=self.workspaces / cid if self.workspaces else None)
+                                               workspace_dir=self.workspaces / cid if self.workspaces else None,
+                                               roles=self.roles)
                 answer = res.answer.final_text if res.answer else ""
                 with self._lock:
                     self.db.execute("UPDATE cards SET answer=?, learned=?, reused=?, status=? WHERE id=?",
@@ -306,6 +309,19 @@ class NoModel(ModelProvider):
                             "zyven compile --agent codex")
 
 
+def _roles(choices: dict[str, str], env_path: Path) -> dict[str, ModelProvider]:
+    """`{"tester": "codex"}` -> providers; a role that cannot start is left to the chat model, with a warning."""
+    from zyven.ai.agent_provider import provider_for
+    out: dict[str, ModelProvider] = {}
+    for role, choice in choices.items():
+        try:
+            out[role] = provider_for(choice, env_path)
+            log.warning("compile role %s: %s", role, out[role].label)
+        except ProviderError as e:
+            log.warning("compile role %s left to the chat model: %s", role, e)
+    return out
+
+
 def _provider(env_path: Path) -> ModelProvider:
     try:
         return ModelProvider.from_env(env_path)
@@ -329,7 +345,7 @@ def nested_segment(site: Path, url_path: str) -> Path | None:
 
 
 def create_app(env_path: Path | None = None, data_dir: Path | None = None,
-               board_dir: Path | None = None) -> FastAPI:
+               board_dir: Path | None = None, roles: dict[str, str] | None = None) -> FastAPI:
     """data_dir holds catalog checkouts and analysis caches; board_dir (default: data_dir) holds the board's own
     state, its tasks and skill library, so a separate board can start clean without re-cloning the catalog."""
     state: dict = {}
@@ -342,7 +358,7 @@ def create_app(env_path: Path | None = None, data_dir: Path | None = None,
         data_dir.mkdir(parents=True, exist_ok=True)
         board_dir.mkdir(parents=True, exist_ok=True)
         board = Board(board_dir / "board.sqlite", SkillLibrary(board_dir / "library"),
-                      Catalog(paths.catalog_file(), data_dir), _provider(env_path))
+                      Catalog(paths.catalog_file(), data_dir), _provider(env_path), _roles(roles or {}, env_path))
         state["board"] = board
         state["control"] = Control(board_dir / "board.sqlite", board_dir, board)
         runtime_settings.install(runtime_settings.RuntimeSettings(board_dir))
@@ -749,7 +765,10 @@ def create_app(env_path: Path | None = None, data_dir: Path | None = None,
             finally:
                 b.listeners.discard(q)
 
-        return StreamingResponse(gen(), media_type="text/event-stream")
+        # no-transform: a proxy that compresses (the Next dev server, nginx) would otherwise buffer the stream and
+        # hold every update back until it closes.
+        return StreamingResponse(gen(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"})
 
     if (SITE / "index.html").exists():
         @app.middleware("http")
@@ -777,9 +796,10 @@ def create_app(env_path: Path | None = None, data_dir: Path | None = None,
 BOARD_PORT = 8765  # where the board listens; the agents are told to reach the hub there
 
 
-def serve(host: str = "127.0.0.1", port: int = 8765, board_dir: Path | None = None) -> None:
+def serve(host: str = "127.0.0.1", port: int = 8765, board_dir: Path | None = None,
+          roles: dict[str, str] | None = None) -> None:
     global BOARD_PORT
     BOARD_PORT = port
     import uvicorn
 
-    uvicorn.run(create_app(board_dir=board_dir), host=host, port=port, log_level="warning")
+    uvicorn.run(create_app(board_dir=board_dir, roles=roles), host=host, port=port, log_level="warning")

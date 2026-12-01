@@ -6,6 +6,8 @@ The first release after Frogtoberfest 2026. Zyven now works with any model or co
 build, and installs without a clone.
 
 ### Added
+- **`zyven board --tester codex`** (and `--architect`, `--compiler`, `--repair`): choose who plays each compile role in
+  board compiles, as `zyven compile` already allows. A Tester from another model family than the Compiler.
 - **sympy calculus and equation solving verify.** `skills/symbolic_calculus` (differentiate, integrate; 528 upstream
   tests, differential 18/18 plus generated) and `skills/equation_solving` (one equation or a system; 335 upstream tests,
   differential 15/15 plus generated), compiled through OpenCode by Reflection Beam 1.0 (501B, open weights) with
@@ -191,6 +193,38 @@ build, and installs without a clone.
 - Every sandbox container gets the host name `zyven-sandbox`.
 
 ### Fixed
+- **The board's first example compiles on a fresh install.** py-nepali, hijridate, pyluach and phonenumbers have
+  curated capabilities in `catalog/repos.json`, so the Scout can match them without a prior `zyven sync --scout`.
+- **A task with several parts gets a gap check for each part.** "What is today's date in Bikram Sambat, and which
+  operator is 98…?" used to report only the date; the gap check now splits the task and reports one capability per
+  part, and retries once when the model's JSON breaks.
+- **A board skill is loaded only if the differential gate ran and passed.** When the Tester could not write tests (a
+  model timeout), the other five gates passed and the skill was loaded as verified without ever being compared with the
+  library. The board now treats that as not verified (`require_differential` in the compiler).
+- **No repair rounds when Docker is down.** A compile checks Docker before its first model call and stops with "Docker
+  is not running…" instead of spending three repair rounds on tools that were never the problem.
+- **Live board updates behind a compressing proxy.** The event stream sends `Cache-Control: no-transform`, so the Next
+  dev server (or nginx) no longer holds new tasks back until a reload.
+- **A Claude Code compile records what it cost.** Claude Code reports its tokens and cost at the end of every call;
+  Zyven only printed them, so every Claude Code run counted 0 tokens. They now add up, and `provenance.json` records
+  `model_tokens` and, when a coding agent reported one, `cost_usd` (#107). A first `--agent claude` compile of
+  python-stdnum IBAN verified with 6/6 gates for $0.56.
+- **Antigravity on an exhausted quota now stops with that reason instead of hanging** (#107). agy retries silently,
+  so a run used to wait out the 2-minute idle timeout (Control center) or the whole time limit again on every retry
+  (compile role). Each run now writes agy's log (`--log-file`) to a temp file outside the task folder. Zyven reads it
+  every few seconds and stops the run as soon as it shows "Resource has been exhausted". A compile role does not
+  retry that error.
+- **Signing in to Gmail or Google Docs now keeps a token.** Google's hosted servers list their tools without a sign-in
+  and refuse only tool calls, so Sign in used to finish at once: the tools were listed, no token was kept, the card
+  said "Not signed in", and every call failed. Sign in now runs the OAuth step whenever there is no valid token, even
+  if the server answers without one. Found by the live Gmail test (#106).
+  Google's server also names its authorization server "https://accounts.google.com/" while Google's issuer is
+  "https://accounts.google.com"; that trailing slash alone (the same URL) no longer stops the sign-in with "issuer
+  mismatch". Any other difference is still refused.
+- **The Slack (bot token) and GitHub connection templates start again.** `@ubie-oss/slack-mcp-server` is not on npm
+  (404), so the Slack template now runs `slack-mcp-server@1.3.0` (korotovsky, MIT) with `SLACK_MCP_XOXB_TOKEN`. The
+  GitHub template used the archived `@modelcontextprotocol/server-github`; it now connects to GitHub's own hosted server
+  (`https://api.githubcopilot.com/mcp/`) with the token as an `Authorization: Bearer` header. Template names are unchanged.
 - **A docstring of only whitespace no longer crashes the repository summary** (found on sympy).
 - **Upstream tests that need a missing package no longer stop the gate when named explicitly.** pytest's `--ignore`
   does not apply to a file passed on the command line, so a chosen test file importing `bs4` stopped the whole run.
