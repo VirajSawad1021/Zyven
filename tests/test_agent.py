@@ -219,3 +219,42 @@ async def test_unverified_capability_marks_card_and_warns_agent(tmp_path, monkey
         assert res.rejected == ["Phone Number Validation"] and res.failed_compiles == []
         assert not compiles  # nothing is compiled without approval
         assert "not approved" in received_system_prompt[0]
+
+
+@pytest.mark.anyio
+async def test_a_need_no_catalog_repository_covers_is_unverified(tmp_path):
+    # The agent may still answer a part the catalog has nothing for, but the card must not say DONE as if a library had
+    # answered it, and the model is told to say that part is its own unverified attempt.
+    from zyven.agent.self_extend import run_self_extending
+
+    (tmp_path / "repos.json").write_text(json.dumps({"repos": [{
+        "name": "lib", "url": "https://example.invalid/lib", "commit": "c0ffee", "license": "MIT",
+        "curated": [{"name": "dates", "title": "Date Conversion", "description": "convert dates", "entry_points": ["lib.d"]}],
+    }]}), encoding="utf-8")
+    cat = Catalog(tmp_path / "repos.json", tmp_path / "ws")
+    lib = SkillLibrary(tmp_path / "library")
+    seen_system = []
+    responses = [
+        {"plan": ["look up the operator"], "can_complete_with_current_tools": False,
+         "missing_capabilities": [{"description": "look up a phone number's operator", "inputs": "phone",
+                                   "outputs": "operator", "why_needed": "a lookup table"}]},
+        {"choice": None, "confidence": "high", "reason": "no option covers operators"},
+        {"content": "This part is my own unverified attempt: the operator is probably X."},
+    ]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        data = json.loads(request.content.decode("utf-8"))
+        seen_system.extend(m.get("content", "") for m in data.get("messages", []) if m.get("role") == "system")
+        r = responses.pop(0)
+        content = r["content"] if "content" in r else json.dumps(r)
+        return httpx.Response(200, json={"choices": [{"message": {"role": "assistant", "content": content}, "finish_reason": "stop"}]})
+
+    p = ModelProvider("https://example.invalid/v1", "m", "k")
+    p._client = httpx.Client(transport=httpx.MockTransport(handler))
+
+    async def approve(req):
+        raise AssertionError("nothing to approve when the catalog has no match")
+
+    res = await run_self_extending(p, "Which operator is 9801234567?", lib, cat, approve, on_event=lambda k, d: None)
+    assert res.status == "UNVERIFIED"
+    assert any("no catalog repository covers it" in s for s in seen_system)
