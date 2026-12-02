@@ -174,8 +174,11 @@ async def run_self_extending(
             emit("SKILL_LEARNED", detail=f"{compiled.spec.name} ({', '.join(names)})")
 
         emit("RESUMED", detail=f"{len(tb.openai_tools)} tools: {', '.join(tb.tool_names)}")
+        # A need the catalog has nothing for is as unverified as one whose compile failed: the agent may still answer it,
+        # but not as if a library had.
         unverified = ([f"{t} (compiled but failed sandbox verification)" for t in failed_compiles]
-                      + [f"{t} (compile not approved)" for t in rejected])
+                      + [f"{t} (compile not approved)" for t in rejected]
+                      + [f"{t} (no catalog repository covers it)" for t in no_match])
         agent_system = system
         if unverified:
             # Any capability the task needed but has no verified tool for: the model must not present its own
