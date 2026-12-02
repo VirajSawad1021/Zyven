@@ -6,6 +6,10 @@ The first release after Frogtoberfest 2026. Zyven now works with any model or co
 build, and installs without a clone.
 
 ### Added
+- **Learning-curve evaluation.** `eval/learning_curve.py` runs a fixed sequence of mixed tasks through the
+  self-extending agent twice: with one skill library kept across the sequence, and with the library emptied before every
+  task. Each step records compiles, reuse, correctness, time and model calls; `eval/plot_learning_curve.py` renders a
+  results file as a self-contained HTML chart (cumulative compiles and time for both conditions, plus a table).
 - **`zyven board --tester codex`** (and `--architect`, `--compiler`, `--repair`): choose who plays each compile role in
   board compiles, as `zyven compile` already allows. A Tester from another model family than the Compiler.
 - **sympy calculus and equation solving verify.** `skills/symbolic_calculus` (differentiate, integrate; 528 upstream
