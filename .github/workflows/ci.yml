@@ -24,6 +24,8 @@ jobs:
         run: uv sync --locked
       - name: Compile all modules
         run: uv run python -m compileall -q zyven eval toolkit scripts
+      - name: Lint (ruff)
+        run: uv run ruff check zyven tests eval scripts toolkit
       - name: Open-weight model policy
         run: uv run python scripts/check_open_models.py
       - name: Unit tests (no network model calls, no API keys)

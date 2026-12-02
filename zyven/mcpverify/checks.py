@@ -204,7 +204,7 @@ def _ansi_findings(text: str) -> list[str]:
     hidden = "".join(concealed).strip()
     if hidden:
         detail += f"; concealed text reads: \"{hidden[:120]}\""
-    real = [l for l in links if l != "(end of link)"]
+    real = [link for link in links if link != "(end of link)"]
     if real:
         detail += f"; links go to: {real[:3]}"
     return [f"terminal escape sequences: {detail}"]

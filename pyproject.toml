@@ -1,6 +1,6 @@
 [project]
 name = "zyven"
-version = "0.1.0"
+version = "0.2.0"
 description = "Turn open-source code into verified MCP tools, and check any MCP server before your agent trusts it."
 readme = "README.md"
 license = "MIT"
@@ -46,7 +46,15 @@ toolkit = [
     "python-dateutil @ git+https://github.com/dateutil/dateutil@a78cbd81d5d03b5f126eb36edb92bca78972c804",
     "pint @ git+https://github.com/hgrecco/pint@af817a6094fbc40005fadd7bcc59b138dbff233e ; python_full_version >= '3.12'",  # 0.26 needs Python 3.12+
 ]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "ruff>=0.14"]
+
+[tool.ruff]
+# CI runs `ruff check`. The rule set is named, so a newer ruff with more default rules does not change what passes.
+target-version = "py311"
+line-length = 125
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]  # imports, statements, syntax errors, pyflakes (undefined names, unused imports)
 
 [tool.uv]
 default-groups = ["toolkit", "dev"]

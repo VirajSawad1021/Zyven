@@ -48,7 +48,7 @@ cmd = ('echo hello; python -c "print(6*7)"; echo result > out.txt; '
 code, run = call("POST", "/api/runs", {"runtime": "docker", "title": "smoke", "prompt": cmd})
 check("create docker run", code == 200 and run.get("id"), str(code))
 d = wait(run["id"])
-out = [l["text"] for l in d["log"] if l["kind"] == "out"]
+out = [entry["text"] for entry in d["log"] if entry["kind"] == "out"]
 check("run completed", d["status"] == "COMPLETED", d["status"])
 check("live output captured", "hello" in out and "42" in out, str(out))
 check("network is off by default", "NET_OFF" in out and "NET_ON" not in out)

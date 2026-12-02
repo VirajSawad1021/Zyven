@@ -12,6 +12,9 @@ import runpy
 import sys
 import traceback
 
+from mcp import Client
+from mcp.client.stdio import StdioServerParameters
+
 
 def _ws(v):
     """Compare results ignoring whitespace inside strings (tools may echo the caller's spelling back)."""
@@ -33,8 +36,6 @@ def _direct_traceback(server_path: str, tool: str, args: dict) -> str:
     except Exception:  # noqa: BLE001
         return "".join(traceback.format_exc().splitlines(keepends=True)[-8:])
 
-from mcp import Client
-from mcp.client.stdio import StdioServerParameters
 
 
 def _payload(result):
