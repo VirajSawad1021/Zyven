@@ -134,9 +134,9 @@ async def run_self_extending(
                 emit("NO_MATCH", detail=m.reason)
                 no_match.append(need.description)
                 continue
-            repo, cand, analysis = catalog.resolve(m.choice)
+            repo, cand = catalog.pick(m.choice)
 
-            # 3) Human approval before any outside code is compiled or run.
+            # 3) Human approval before any outside code is fetched, compiled or run.
             req = ApprovalRequest(need, m.choice, repo.url, repo.commit, repo.license, cand.title,
                                   cand.description, m.reason)
             emit("NEEDS_APPROVAL", detail=f"{cand.title} from {repo.url} @ {repo.commit[:7]} ({repo.license})",
@@ -146,7 +146,18 @@ async def run_self_extending(
                 rejected.append(cand.title)
                 continue
 
-            # 4) Compile + verify in the sandbox.
+            # 4) The approved repository at its pinned commit (cloned now if this install has never synced it).
+            try:
+                if await asyncio.to_thread(catalog.ensure, repo):
+                    emit("CLONED", detail=f"{repo.url} @ {repo.commit[:7]}")
+                repo, cand, analysis = catalog.resolve(m.choice)
+            except Exception as e:  # noqa: BLE001 - no network, a moved commit: the task goes on without this tool
+                detail = getattr(e, "stderr", "") or str(e)
+                emit("COMPILE_FAILED", detail=f"{cand.title}: could not fetch {repo.url} @ {repo.commit[:7]}: {str(detail).strip()[:200]}")
+                failed_compiles.append(cand.title)
+                continue
+
+            # 5) Compile + verify in the sandbox.
             emit("COMPILING", detail=cand.title)
             compiled = await asyncio.to_thread(
                 compile_capability, provider, analysis, cand, None, library.root, 2,

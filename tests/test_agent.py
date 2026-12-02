@@ -159,6 +159,8 @@ async def test_unverified_capability_marks_card_and_warns_agent(tmp_path, monkey
     cat = Catalog(tmp_path / "repos.json", tmp_path / "ws")
     lib = SkillLibrary(tmp_path / "library")
 
+    fetched = []
+    monkeypatch.setattr(cat, "ensure", lambda repo: fetched.append(repo.name) or False)
     monkeypatch.setattr(cat, "resolve", lambda choice: (
         cat.repos[0],
         cat.capabilities(cat.repos[0])[0],
@@ -208,6 +210,7 @@ async def test_unverified_capability_marks_card_and_warns_agent(tmp_path, monkey
     assert res.status == "UNVERIFIED"
     assert any(k == "UNVERIFIED" for k, d in events)
     assert received_system_prompt and "Phone Number Validation" in received_system_prompt[0]
+    assert fetched == (["lib"] if approved else [])  # nothing is fetched before a person approves
     if approved:
         assert res.failed_compiles == ["Phone Number Validation"] and res.rejected == []
         assert any(k == "COMPILE_FAILED" for k, d in events)

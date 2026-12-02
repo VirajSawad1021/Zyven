@@ -334,7 +334,7 @@ git clone https://github.com/VirajSawad1021/Zyven.git && cd Zyven
 uv sync
 cp .env.example .env                          # set MODEL_API_KEY (optional with --agent codex)
 uv run zyven setup                            # build the sandbox image
-uv run zyven sync                             # clone the pinned catalog repos
+uv run zyven sync                             # optional: clone every pinned repo now (the board clones one when you approve it)
 cd web && npm ci && npm run build && cd ..    # build the site (optional: there is a no-build fallback)
 uv run zyven board                            # http://127.0.0.1:8765
 ```
