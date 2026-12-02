@@ -193,6 +193,10 @@ build, and installs without a clone.
 - Every sandbox container gets the host name `zyven-sandbox`.
 
 ### Fixed
+- **A fresh install compiles without `zyven sync` first.** The board matched a catalog repository but could not compile it
+  until every repository had been cloned. Now the one repository you approve is cloned at its pinned commit right after
+  the approval (and checked to be at that commit); a rejected match fetches nothing, and a failed clone ends that compile
+  with the reason instead of the task.
 - **The board's first example compiles on a fresh install.** py-nepali, hijridate, pyluach and phonenumbers have
   curated capabilities in `catalog/repos.json`, so the Scout can match them without a prior `zyven sync --scout`.
 - **A task with several parts gets a gap check for each part.** "What is today's date in Bikram Sambat, and which
