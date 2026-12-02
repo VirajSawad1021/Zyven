@@ -27,16 +27,18 @@ Winner, Frogtoberfest 2026 (Leapfrog)
 
 ## Why
 
-Language models are confidently wrong about things that need exact logic: check digits, calendar conversions,
-validation rules, lookups. The correct, tested code for these already exists in open-source libraries, but an agent
-can't use it until someone hand-builds a tool around it.
+AI agents now write code and act through tools, but when an answer has to be exactly right (a derivative, a shortest
+path, a version rule, a check digit, a calendar date) a model guesses, and it guesses with confidence. The correct,
+tested code already exists in open-source libraries, but an agent can't use it until someone builds a tool around it
+and checks that tool. And the tool servers agents already use are often written by strangers and never checked.
 
 Zyven does that step automatically, and refuses to hand over anything it can't prove:
 
 1. **Discover.** Read a repository's source with static analysis, never running it: public functions, call graph,
    tests, side effects, license.
-2. **Compile.** Open-weight model roles propose a small MCP server around the library. Every name they write is
-   checked against the analysis, so invented functions are rejected.
+2. **Compile.** Model roles (any OpenAI-compatible model, or a coding agent such as Codex, Claude Code or OpenCode)
+   propose a small MCP server around the library. Every name they write is checked against the analysis, so invented
+   functions are rejected. The Tester can come from a different model family than the Compiler.
 3. **Verify.** Six gates run in a Docker sandbox with no network. One of them compares every tool's answer with the
    library called directly.
 4. **Use.** The agent hot-loads the verified skill mid-task and keeps it. The next task that needs it reuses it in
@@ -178,18 +180,19 @@ after the mutants, and a Docker failure stops the run instead of counting as a c
 
 ## The app
 
-`zyven board` serves the landing page, the board and the APIs on one port. The screenshots below are the real app
-on a clean board (`zyven board --board-dir …`) where every model call was made by the open-weight
-`gemma-4-26b-a4b-it`.
+`zyven board` serves the landing page, the board and the APIs on one port. The screenshots below are the real app on
+a clean board (`zyven board --board-dir … --tester codex`): the open-weight `gemma-4-26b-a4b-it` played the Architect,
+Compiler and Repair roles, and Codex wrote the differential tests.
 
 **Task board.** Give the agent a task. When it lacks a capability it proposes a pinned repository, waits for your
 approval, compiles in the sandbox and finishes the task with the new tool. Anything risky waits for your click.
 
 ![Task board](https://raw.githubusercontent.com/VirajSawad1021/Zyven/main/docs/screenshots/board.jpg)
 
-*The current board, with the verified `graph_algorithms` skill in its library. The agent can also solve a task with its
-own code in a sandbox, as it did here, so whether it goes to the catalog is the model's judgement (see
-`LIMITATIONS.md`).*
+*The current board after its first task. The agent noticed it had no tool for Bikram Sambat dates, matched py-nepali in
+the catalog, asked for approval, cloned it at its pinned commit, and compiled `nepali_date_conversion`: 78 upstream tests,
+differential 15/15 plus generated cases, all six gates after one repair. The board loads a skill only if its differential
+gate ran and passed. (This run predates the gap-check fix that also asks for the phone-operator part of the task.)*
 
 An earlier run on the same board showed the compile-then-reuse loop: the first IBAN task compiled a skill from
 python-stdnum (366 modules) in 2 minutes, the second reused it and finished in 19 seconds, and a UK phone number the
@@ -209,14 +212,15 @@ disagreeing with the library on a UK mobile number. Two repairs didn't fix it, s
 
 ![Insights dashboard](https://raw.githubusercontent.com/VirajSawad1021/Zyven/main/docs/screenshots/insights.jpg)
 
-*From an earlier run on an earlier build; the page still looks like this with newer data.*
+*The current board after its first task. The paragraph above describes an earlier, longer run.*
 
-**Repository explorer.** What could a repository become? Here it is networkx: 102,639 lines in 309 modules, 9,707 tests
-in 505 files, and 2,247 symbols, of which an estimated 1,454 could become MCP tools. It is static analysis only, so
+**Repository explorer.** What could a repository become? Here it is py-nepali: 2,745 lines in 30 modules, 654 tests in
+15 files, and 281 symbols, of which an estimated 124 could become MCP tools. (On networkx: 102,639 lines in 309 modules,
+9,707 tests and 2,247 symbols, an estimated 1,454 of them MCP-able.) It is static analysis only, so
 nothing is executed. The interactive module graph lets you zoom, pan, drag, search, and click a module to see what it
 imports and what imports it.
 
-![networkx in the repository explorer](https://raw.githubusercontent.com/VirajSawad1021/Zyven/main/docs/screenshots/graph.jpg)
+![py-nepali in the repository explorer](https://raw.githubusercontent.com/VirajSawad1021/Zyven/main/docs/screenshots/graph.jpg)
 
 **Skill library.** Every verified skill is kept with its tools, call health, provenance (repository and pinned
 commit) and exactly which of the six gates it passed, so the next task can reuse it.
@@ -224,7 +228,8 @@ commit) and exactly which of the six gates it passed, so the next task can reuse
 ![Skills](https://raw.githubusercontent.com/VirajSawad1021/Zyven/main/docs/screenshots/skills.jpg)
 
 **Catalog.** The pinned repositories Zyven may compile from: reviewer-curated, commit-pinned, licenses recorded, and
-nothing outside the list is ever fetched. Adding one is an entry in `catalog/repos.json` and a `zyven sync`.
+nothing outside the list is ever fetched. Each card lists what can be compiled from it. Adding a repository is an entry
+in `catalog/repos.json`; the board clones it at its pinned commit the first time you approve a compile from it.
 
 ![Catalog](https://raw.githubusercontent.com/VirajSawad1021/Zyven/main/docs/screenshots/catalog.jpg)
 
@@ -232,9 +237,10 @@ nothing outside the list is ever fetched. Adding one is an entry in `catalog/rep
 on other runtimes and shows each run live (output, tool calls, token use, the files it changed). Everything below is
 off until you switch it on, and none of it is used for any result in this README.
 
-![Control center: a Qoder CLI run that calls a Zyven hub tool](https://raw.githubusercontent.com/VirajSawad1021/Zyven/main/docs/screenshots/control.jpg)
+![Control center: the board view](https://raw.githubusercontent.com/VirajSawad1021/Zyven/main/docs/screenshots/control.jpg)
 
-*A run on the Qoder CLI runtime, given Zyven's tools through the hub. It called the verified graph tool and answered G.*
+*The board view: runs move from Queued to Running, Needs you and Done (here three sandboxed Docker commands and one
+scheduled for tomorrow). The conversation view follows one run live.*
 
 | Runtime | What it is | Checked |
 |---|---|---|
@@ -258,7 +264,7 @@ model, from the Control center page.
   servers have templates; Google Docs connected and listed its tools, while Gmail and Slack were not run against the
   real services (Slack refuses automatic app registration and needs its own app).
 
-![Connections: every tool marked read-only or "asks"](https://raw.githubusercontent.com/VirajSawad1021/Zyven/main/docs/screenshots/connections.jpg)
+![Connections: templates grouped by how they connect](https://raw.githubusercontent.com/VirajSawad1021/Zyven/main/docs/screenshots/connections.jpg)
 - **The Zyven hub.** A task started on Codex or OpenCode can be given "Zyven's tools": the board serves an MCP endpoint
   (`/hub/mcp`) with a short-lived token per run, offering your enabled connections and your verified skills. The agent
   needs no model key from Zyven. Anything that changes something raises an approval card with its exact arguments, and
@@ -351,6 +357,8 @@ uv run zyven compile path/to/repo --capability iban --entry stdnum.iban.validate
 uv run zyven compile path/to/repo --capability weather --allow-host api.weather.example   # a skill that may reach one API
 uv run zyven sync --scout                     # clone the catalog and cache the Scout's capabilities
 uv run zyven board --port 8765                # board, site and APIs
+uv run zyven board --tester codex             # board compiles with a Tester from another family (also --architect,
+                                              # --compiler, --repair)
 uv run zyven reassemble --dry-run             # which skills an improved harness would rebuild (no model calls)
 uv run zyven reassemble                       # rebuild them; all six gates rerun, the old server kept on failure
 uv run zyven export skills/<name>             # a standalone MCP server: Dockerfile, library pinned to the verified
@@ -702,7 +710,7 @@ It scans committed config, skill provenance and eval reports, and runs in CI on 
 - **[Security policy](https://github.com/VirajSawad1021/Zyven/blob/main/SECURITY.md)**: How to report a vulnerability privately, what is in scope, and how releases are built and signed.
 - **[Contributing](https://github.com/VirajSawad1021/Zyven/blob/main/CONTRIBUTING.md)**: How to set up, run the checks, add a catalog library or a verify check, and send a pull request.
 
-## Status and roadmap
+## Status
 
 Works end to end: the capability compiler (six sandbox gates), the self-extending agent and the board.
 
@@ -716,19 +724,13 @@ Added since the competition:
 - `zyven reassemble`, `zyven export` and `zyven outdated`
 - a mutation test of the gates (`eval/mutation_test.py`)
 
-Next, planned but not done:
-- a release on PyPI
-- a held-out study: compile popular libraries Zyven was not developed against and compare with a model given the
-  library and a Python interpreter
-- telling real findings apart from what a server merely can do, and measuring how precise `zyven verify` is
-
 Open work is tracked in [issues](https://github.com/VirajSawad1021/Zyven/issues), and
 [CONTRIBUTING.md](https://github.com/VirajSawad1021/Zyven/blob/main/CONTRIBUTING.md) explains how to help.
 
 Known gaps in the optional extras: the GitHub connector has not been run against the real service;
 Antigravity has not answered yet, because the development account's quota was exhausted; Gmail and hosted Slack sign-in were not run
 against the real services; the Qoder CLI runtime was checked with a Qwen model whose host and exact weights are not
-verified; and everything was checked on Windows only. `LIMITATIONS.md` lists the trust assumptions.
+verified; and these extras were checked by hand on Windows only (CI runs the core on Windows, macOS and Linux). `LIMITATIONS.md` lists the trust assumptions.
 
 ## License
 
