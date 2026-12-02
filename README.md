@@ -21,7 +21,7 @@ uvx --from git+https://github.com/VirajSawad1021/Zyven zyven verify --discover  
 
 Winner, Frogtoberfest 2026 (Leapfrog)
 
-![Zyven landing page](docs/screenshots/landing.jpg)
+![Zyven landing page](https://raw.githubusercontent.com/VirajSawad1021/Zyven/main/docs/screenshots/landing.jpg)
 
 </div>
 
@@ -42,7 +42,7 @@ Zyven does that step automatically, and refuses to hand over anything it can't p
 4. **Use.** The agent hot-loads the verified skill mid-task and keeps it. The next task that needs it reuses it in
    seconds instead of compiling for minutes.
 
-![The six sandbox gates for the IBAN skill](docs/screenshots/showcase-verify.jpg)
+![The six sandbox gates for the IBAN skill](https://raw.githubusercontent.com/VirajSawad1021/Zyven/main/docs/screenshots/showcase-verify.jpg)
 
 *The IBAN skill's gates, from an earlier build of the app.*
 
@@ -145,7 +145,7 @@ Without tools, the model tries to compute checksums and calendars by hand and us
 
 **How to read these numbers.** The baseline is the model alone, not the model with a Python interpreter, the suites are small
 and were developed against these libraries, and the 4096-token cap decides much of the baseline (see
-[`LIMITATIONS.md`](LIMITATIONS.md) section 5). A model-plus-interpreter baseline and a held-out suite are open
+[`LIMITATIONS.md`](https://github.com/VirajSawad1021/Zyven/blob/main/LIMITATIONS.md) section 5). A model-plus-interpreter baseline and a held-out suite are open
 ([#24](https://github.com/VirajSawad1021/Zyven/issues/24), [#25](https://github.com/VirajSawad1021/Zyven/issues/25)).
 
 ### Do the gates catch bugs? A mutation test
@@ -164,7 +164,7 @@ the gates:
 - no case comparing two equal versions
 - a display string that is not compared
 
-[Report](eval/results/mutation-20261106-222233.md). The run checks itself: the unmutated skill must pass before and
+[Report](https://github.com/VirajSawad1021/Zyven/blob/main/eval/results/mutation-20261106-222233.md). The run checks itself: the unmutated skill must pass before and
 after the mutants, and a Docker failure stops the run instead of counting as a catch.
 
 ### What the gates caught during development
@@ -185,7 +185,7 @@ on a clean board (`zyven board --board-dir …`) where every model call was made
 **Task board.** Give the agent a task. When it lacks a capability it proposes a pinned repository, waits for your
 approval, compiles in the sandbox and finishes the task with the new tool. Anything risky waits for your click.
 
-![Task board](docs/screenshots/board.jpg)
+![Task board](https://raw.githubusercontent.com/VirajSawad1021/Zyven/main/docs/screenshots/board.jpg)
 
 *The current board, with the verified `graph_algorithms` skill in its library. The agent can also solve a task with its
 own code in a sandbox, as it did here, so whether it goes to the catalog is the model's judgement (see
@@ -195,19 +195,19 @@ An earlier run on the same board showed the compile-then-reuse loop: the first I
 python-stdnum (366 modules) in 2 minutes, the second reused it and finished in 19 seconds, and a UK phone number the
 model could answer on its own needed no tool at all.
 
-![Compile once, reuse later (an earlier build of the board)](docs/screenshots/board-compile-reuse.jpg)
+![Compile once, reuse later (an earlier build of the board)](https://raw.githubusercontent.com/VirajSawad1021/Zyven/main/docs/screenshots/board-compile-reuse.jpg)
 
 **A finished task.** The answer, the tool calls that produced it, the skill learned from the repository, and the six
 sandbox gates it passed. Answers render as Markdown, with maths when there is any.
 
-<p align="center"><img src="docs/screenshots/answer.jpg" alt="A finished task with its answer, tool calls and gates" width="640"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/VirajSawad1021/Zyven/main/docs/screenshots/answer.jpg" alt="A finished task with its answer, tool calls and gates" width="640"></p>
 
 **Insights.** The learning curve, measured: how much faster a reuse is than a compile, every task on a log-scale
 timeline, skill-library growth, and a grid of which gate stopped each compile attempt. In this run, a phone-number skill
 compiled from python-phonenumbers passed the library's own 158 tests, but the differential gate caught one tool
 disagreeing with the library on a UK mobile number. Two repairs didn't fix it, so the skill was not loaded.
 
-![Insights dashboard](docs/screenshots/insights.jpg)
+![Insights dashboard](https://raw.githubusercontent.com/VirajSawad1021/Zyven/main/docs/screenshots/insights.jpg)
 
 *From an earlier run on an earlier build; the page still looks like this with newer data.*
 
@@ -216,23 +216,23 @@ in 505 files, and 2,247 symbols, of which an estimated 1,454 could become MCP to
 nothing is executed. The interactive module graph lets you zoom, pan, drag, search, and click a module to see what it
 imports and what imports it.
 
-![networkx in the repository explorer](docs/screenshots/graph.jpg)
+![networkx in the repository explorer](https://raw.githubusercontent.com/VirajSawad1021/Zyven/main/docs/screenshots/graph.jpg)
 
 **Skill library.** Every verified skill is kept with its tools, call health, provenance (repository and pinned
 commit) and exactly which of the six gates it passed, so the next task can reuse it.
 
-![Skills](docs/screenshots/skills.jpg)
+![Skills](https://raw.githubusercontent.com/VirajSawad1021/Zyven/main/docs/screenshots/skills.jpg)
 
 **Catalog.** The pinned repositories Zyven may compile from: reviewer-curated, commit-pinned, licenses recorded, and
 nothing outside the list is ever fetched. Adding one is an entry in `catalog/repos.json` and a `zyven sync`.
 
-![Catalog](docs/screenshots/catalog.jpg)
+![Catalog](https://raw.githubusercontent.com/VirajSawad1021/Zyven/main/docs/screenshots/catalog.jpg)
 
 **Control center, connections and the hub (optional extras).** Beyond the task board, the Control center runs work
 on other runtimes and shows each run live (output, tool calls, token use, the files it changed). Everything below is
 off until you switch it on, and none of it is used for any result in this README.
 
-![Control center: a Qoder CLI run that calls a Zyven hub tool](docs/screenshots/control.jpg)
+![Control center: a Qoder CLI run that calls a Zyven hub tool](https://raw.githubusercontent.com/VirajSawad1021/Zyven/main/docs/screenshots/control.jpg)
 
 *A run on the Qoder CLI runtime, given Zyven's tools through the hub. It called the verified graph tool and answered G.*
 
@@ -258,7 +258,7 @@ model, from the Control center page.
   servers have templates; Google Docs connected and listed its tools, while Gmail and Slack were not run against the
   real services (Slack refuses automatic app registration and needs its own app).
 
-![Connections: every tool marked read-only or "asks"](docs/screenshots/connections.jpg)
+![Connections: every tool marked read-only or "asks"](https://raw.githubusercontent.com/VirajSawad1021/Zyven/main/docs/screenshots/connections.jpg)
 - **The Zyven hub.** A task started on Codex or OpenCode can be given "Zyven's tools": the board serves an MCP endpoint
   (`/hub/mcp`) with a short-lived token per run, offering your enabled connections and your verified skills. The agent
   needs no model key from Zyven. Anything that changes something raises an approval card with its exact arguments, and
@@ -696,11 +696,11 @@ It scans committed config, skill provenance and eval reports, and runs in CI on 
 
 ## Documentation
 
-- **[Architecture](ARCHITECTURE.md)**: System design, subsystems, end-to-end execution flow, and trust boundaries.
-- **[AI Usage Disclosure](AI_USAGE.md)**: Complete inventory of every file and function where open-weight model outputs are programmatically consumed and validated.
-- **[Scope & Limitations](LIMITATIONS.md)**: What multi-gate verification proves, what it does not prove, and system boundaries.
-- **[Security policy](SECURITY.md)**: How to report a vulnerability privately, what is in scope, and how releases are built and signed.
-- **[Contributing](CONTRIBUTING.md)**: How to set up, run the checks, add a catalog library or a verify check, and send a pull request.
+- **[Architecture](https://github.com/VirajSawad1021/Zyven/blob/main/ARCHITECTURE.md)**: System design, subsystems, end-to-end execution flow, and trust boundaries.
+- **[AI Usage Disclosure](https://github.com/VirajSawad1021/Zyven/blob/main/AI_USAGE.md)**: Complete inventory of every file and function where open-weight model outputs are programmatically consumed and validated.
+- **[Scope & Limitations](https://github.com/VirajSawad1021/Zyven/blob/main/LIMITATIONS.md)**: What multi-gate verification proves, what it does not prove, and system boundaries.
+- **[Security policy](https://github.com/VirajSawad1021/Zyven/blob/main/SECURITY.md)**: How to report a vulnerability privately, what is in scope, and how releases are built and signed.
+- **[Contributing](https://github.com/VirajSawad1021/Zyven/blob/main/CONTRIBUTING.md)**: How to set up, run the checks, add a catalog library or a verify check, and send a pull request.
 
 ## Status and roadmap
 
@@ -723,7 +723,7 @@ Next, planned but not done:
 - telling real findings apart from what a server merely can do, and measuring how precise `zyven verify` is
 
 Open work is tracked in [issues](https://github.com/VirajSawad1021/Zyven/issues), and
-[CONTRIBUTING.md](CONTRIBUTING.md) explains how to help.
+[CONTRIBUTING.md](https://github.com/VirajSawad1021/Zyven/blob/main/CONTRIBUTING.md) explains how to help.
 
 Known gaps in the optional extras: the GitHub connector has not been run against the real service;
 Antigravity has not answered yet, because the development account's quota was exhausted; Gmail and hosted Slack sign-in were not run

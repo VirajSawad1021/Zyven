@@ -111,23 +111,30 @@ def score_symbol(sym: Symbol, a: Analysis) -> tuple[float, list[str]]:
     syms, mods = _index(a)
     score, why = 0.0, []
     if sym.exported_as:
-        score += 2; why.append("re-exported as public API")
+        score += 2
+        why.append("re-exported as public API")
     if sym.tested_by:
-        score += 2; why.append(f"covered by {len(sym.tested_by)} test file(s)")
+        score += 2
+        why.append(f"covered by {len(sym.tested_by)} test file(s)")
     if sym.docstring:
-        score += 1; why.append("documented")
+        score += 1
+        why.append("documented")
     if sym.params and all(p.annotation for p in sym.params if p.name not in ("self", "cls")):
-        score += 0.5; why.append("type-annotated")
+        score += 0.5
+        why.append("type-annotated")
     risky = RISKY_EFFECTS & set(sym.side_effects)
     if risky:
-        score -= 3; why.append(f"side effects: {', '.join(sorted(risky))}")
+        score -= 3
+        why.append(f"side effects: {', '.join(sorted(risky))}")
     ext = mods[sym.module].external_imports
     if "django" in ext:
-        score -= 3; why.append("depends on django")
+        score -= 3
+        why.append("depends on django")
     if sym.kind == "class":
         methods = [s for s in a.symbols if s.kind == "method" and s.id.startswith(sym.id + ".") and s.is_public]
         if methods:
-            score += min(len(methods), 5) * 0.2; why.append(f"{len(methods)} public methods")
+            score += min(len(methods), 5) * 0.2
+            why.append(f"{len(methods)} public methods")
     return score, why
 
 

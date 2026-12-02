@@ -168,6 +168,8 @@ build, and installs without a clone.
   the skill's egress proxy with it. That covers the board's agent, the hub and `zyven mcp`.
 
 ### Changed
+- **Python is linted in CI.** `ruff check` (its default rules) runs with the unit tests; the 22 findings it had are fixed,
+  most of them two statements joined by a semicolon.
 - **New look for the board and the site.** A sticky top bar with one pill navigation (counts on Tasks and Skills),
   search and a Ctrl K command palette; warm paper, ink-only chrome, hairlines and small radii; short page titles with a
   painted cover that moves only a little. Control has a board view (Queued, Running, Needs you, Done) next to the
